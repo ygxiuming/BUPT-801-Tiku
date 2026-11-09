@@ -83,6 +83,9 @@ const ROUTES = [
   ['/paper/2011', '试卷页2011'],
   ['/practice?y=2011', '练习页2011'],
   ['/exam?y=2011', '考试页2011'],
+  ['/paper/2010', '试卷页2010'],
+  ['/practice?y=2010', '练习页2010'],
+  ['/exam?y=2010', '考试页2010'],
   ['/paper/2012', '试卷页2012'],
   ['/practice?y=2012', '练习页2012'],
   ['/exam?y=2012', '考试页2012'],
@@ -627,6 +630,51 @@ await step('练习页2011：大题（匹配滤波）显示解析 → 自评 → 
   // 解析里 3 张配图（a3recv/a3ht/a3y）走位图 svg 外壳
   const figs = w.document.querySelectorAll('.figblock svg').length
   if (figs < 3) throw new Error('解析配图只有 ' + figs + ' 张（应 ≥3）')
+  const judge = btnByText(w, '会')
+  if (!judge) throw new Error('大题自评按钮（会/模糊/不会）没出现')
+  click(w, judge)
+  await sleep(120)
+  if ((w.__vueErrors || []).length) throw new Error('Vue 错误: ' + w.__vueErrors[0])
+  w.close()
+})
+
+// 2010 与 2011 同构：第一节是「选择填空题」（20 空 sec:0 big 建模），
+// 但多一张印在一-01 题干开头的 (a)~(Y) 选项池 markdown 表格 + 6 张卷面题图。
+await step('试卷页2010：填空分节 + 选项池表格 + 位图题图全部渲染', async () => {
+  const w = await openPage('/paper/2010', 'paper10')
+  const data = (w.BUPT801 && w.BUPT801.papers && w.BUPT801.papers['2010'].questions) || []
+  const big0 = data.filter((q) => q.type === 'big' && q.sec === 0)
+  if (big0.length !== 12) throw new Error('选择填空（sec:0）段数 ' + big0.length + '（应 12）')
+  const blankSum = big0.reduce((s, q) => s + q.score, 0)
+  if (blankSum !== 20) throw new Error('选择填空分值合计 ' + blankSum + '（应 20）')
+  const secTitles = [...w.document.querySelectorAll('.sec-title')].map((el) => el.textContent || '')
+  if (!secTitles.some((s) => s.includes('选择填空'))) throw new Error('第一节标题不是选择填空题：' + secTitles[0])
+  // 一-01 题干开头的选项池表格必须渲染成真表格（51 项选项池）
+  const poolTable = w.document.querySelector('#q-一-01 .md-table')
+  if (!poolTable) throw new Error('一-01 题干里的选项池表格没渲染成 .md-table')
+  const poolRows = poolTable.querySelectorAll('tbody tr').length
+  if (poolRows < 15) throw new Error('选项池表格行数 ' + poolRows + '（应 17）')
+  // 6 张卷面题图（二/三/五/七/九/十一）走位图 svg 外壳
+  const figs = w.document.querySelectorAll('.figblock svg').length
+  if (figs < 6) throw new Error('试卷页题图只有 ' + figs + ' 张（应 6）')
+  const kx = w.document.querySelectorAll('.katex-error').length
+  if (kx) throw new Error('katex-error ' + kx + ' 处')
+  if ((w.__vueErrors || []).length) throw new Error('Vue 错误: ' + w.__vueErrors[0])
+  w.close()
+})
+
+await step('练习页2010：大题（维特比译码）显示解析 → 自评 → 配图渲染', async () => {
+  const w = await openPage('/practice?y=2010&type=big&id=2010-五', 'prac10')
+  const b = btnByText(w, '显示解析') || btnByText(w, '查看解析')
+  if (!b) throw new Error('找不到「显示/查看解析」按钮')
+  click(w, b)
+  await sleep(240)
+  if (!w.document.querySelector('.ans')) throw new Error('没有渲染解析块 .ans')
+  // 五题解析配图 a5state/a5trellis 两张 + 维特比度量表
+  const figs = w.document.querySelectorAll('.figblock svg').length
+  if (figs < 2) throw new Error('解析配图只有 ' + figs + ' 张（应 ≥2）')
+  const tables = w.document.querySelectorAll('.ans .md-table').length
+  if (!tables) throw new Error('解析里的维特比度量表没渲染成 .md-table')
   const judge = btnByText(w, '会')
   if (!judge) throw new Error('大题自评按钮（会/模糊/不会）没出现')
   click(w, judge)
