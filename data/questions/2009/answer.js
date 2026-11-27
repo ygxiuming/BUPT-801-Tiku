@@ -212,7 +212,7 @@ window.BUPT801.answers["2009"] = {
           "q": "(1) 冲激响应与传递函数",
           "body": [
             "将 $x(t)=\\delta(t)$ 代入：$h(t)=\\dfrac{1}{T}\\int_{t-T}^{t}\\delta(\\alpha)\\,\\mathrm{d}\\alpha$。积分非零当且仅当冲激落在积分区间内，即 $t-T\\le 0\\le t$，得",
-            "$$h(t)=\\begin{cases}\\dfrac{1}{T} & 0\\le t<T\\\\ 0 & else\\end{cases}$$",
+            "$$h(t)=\\begin{cases}\\dfrac{1}{T} & 0\\le t<T\\\\ 0 & \\text{else}\\end{cases}$$",
             "对 $h(t)$ 做傅氏变换（矩形 × 时移 $T/2$）：",
             "$$H(f)=\\int_{0}^{T}\\frac{1}{T}\\mathrm{e}^{-\\mathrm{j}2\\pi ft}\\,\\mathrm{d}t=\\mathrm{sinc}(fT)\\,\\mathrm{e}^{-\\mathrm{j}\\pi fT}$$"
           ],
@@ -387,7 +387,7 @@ window.BUPT801.answers["2009"] = {
           "body": [
             "$\\{b_n\\}$ 独立等概 $\\pm1$：$R_b(m)=E[b_nb_{n+m}]=\\begin{cases}1 & m=0\\\\ 0 & m\\ne 0\\end{cases}$。",
             "$a_n=b_n-b_{n-2}$（算术加），",
-            "$$R_a(m)=E[(b_n-b_{n-2})(b_{n+m}-b_{n+m-2})]=2R_b(m)-R_b(m-2)-R_b(m+2)=\\begin{cases}2 & m=0\\\\ -1 & m=\\pm 2\\\\ 0 & else\\end{cases}$$"
+            "$$R_a(m)=E[(b_n-b_{n-2})(b_{n+m}-b_{n+m-2})]=2R_b(m)-R_b(m-2)-R_b(m+2)=\\begin{cases}2 & m=0\\\\ -1 & m=\\pm 2\\\\ 0 & \\text{else}\\end{cases}$$"
           ],
           "ans": "$R_a(m)=2\\delta(m)-\\delta(m-2)-\\delta(m+2)$"
         },

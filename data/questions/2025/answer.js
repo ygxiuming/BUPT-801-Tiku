@@ -57,7 +57,7 @@ window.BUPT801.answers["2025"] = {
   "2025-5": {
     "answer": "A",
     "exp": {
-      "concl": "选A：3。瞬时频偏 $\\Delta f(t)=\\frac{k_f}{2\\pi}m(t)$，$k_f=6000\\pi/(2\\pi)=3000$ Hz/V，故 $\\Delta f_{\\max}=3000\\times3=9$ kHz；$m_f=\\Delta f_{\\max}/f_m=9\\,\text{kHz}/3\\,\text{kHz}=3$。",
+      "concl": "选A：3。瞬时频偏 $\\Delta f(t)=\\frac{k_f}{2\\pi}m(t)$，$k_f=6000\\pi/(2\\pi)=3000$ Hz/V，故 $\\Delta f_{\\max}=3000\\times3=9$ kHz；$m_f=\\Delta f_{\\max}/f_m=9\\,\\text{kHz}/3\\,\\text{kHz}=3$。",
       "opts": {
         "A": "正确。$m_f=\\Delta f_{\\max}/W=9000/3000=3$。",
         "B": "错误。8是功率的数值，张冠李戴。",
@@ -116,7 +116,7 @@ window.BUPT801.answers["2025"] = {
         "C": "错误。6 kHz是VSB范围（残留边带介于单边与双边之间）。",
         "D": "错误。8 kHz是双边带方式的带宽。"
       },
-      "note": "SSB频带利用率 $\\eta=1$ bit... 对模拟调制：$\\eta_{SSB}=W/W=1$，是模拟调制中最高的（VSB次之）。"
+      "note": "SSB频带利用率 $\\eta=1$ bit... 对模拟调制：$\\eta_{\\mathrm{SSB}}=W/W=1$，是模拟调制中最高的（VSB次之）。"
     }
   },
   "2025-10": {
@@ -450,7 +450,7 @@ window.BUPT801.answers["2025"] = {
   },
   "2025-三": {
     "sol": {
-      "intro": "SSB相干解调标准题。链路：功率按余弦 $A^2/2$ 拆算 → 希尔伯特逐分量相移 $-90^\\circ$ → 复包络直接写出 → 输出SNR用制度增益 $G_{SSB}=1$ 或逐级推算。",
+      "intro": "SSB相干解调标准题。链路：功率按余弦 $A^2/2$ 拆算 → 希尔伯特逐分量相移 $-90^\\circ$ → 复包络直接写出 → 输出SNR用制度增益 $G_{\\mathrm{SSB}}=1$ 或逐级推算。",
       "steps": [
         {
           "q": "(1) $m(t)$ 的功率、功率谱密度",
@@ -490,7 +490,7 @@ window.BUPT801.answers["2025"] = {
             "$$P_n=N_0B=5\\times10^{-7}\\times10^3=5\\times10^{-4}\\ \\mathrm W$$",
             "③相干解调（乘 $2\\cos$ 取低通）：输出信号为 $m(t)/2$、噪声为同相分量 $n_c(t)/2$，二者同除以4，",
             "$$\\left(\\frac SN\\right)_o=\\frac{P_m/4}{P_n/4}=\\frac{P_m}{P_n}=\\frac{2.5}{5\\times10^{-4}}=5000\\ (\\approx37\\,\\mathrm{dB})$$",
-            "与制度增益法核对：$G_{SSB}=1$，$(S/N)_o=(S/N)_i=P_s/P_n=5000$ ✓"
+            "与制度增益法核对：$G_{\\mathrm{SSB}}=1$，$(S/N)_o=(S/N)_i=P_s/P_n=5000$ ✓"
           ],
           "ans": "输出信噪比 $=5000$（约37 dB）"
         }

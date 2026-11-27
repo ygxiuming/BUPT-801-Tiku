@@ -118,7 +118,12 @@ export function escHtml(s) {
 }
 
 export function boldBlanks(s) {
-  return escHtml(s).replace(/（(\d+)）/g, '（<strong class="blank">$1</strong>）')
+  // **粗体** 配对与 inlineMd 同款。题干非表格行/选项/小问此前只做转义+空号加粗，
+  // ** 原样漏出（2009-一-01 与 2010-一-01 选项池说明行，用户反馈；解析路径已于
+  // 2011 一-08 修复，题干路径漏了）。全库公式内不含 **（已扫），先配对不会误吃单个 *。
+  return escHtml(s)
+    .replace(/\*\*((?:[^*]|\*(?!\*))*)\*\*/g, '<strong>$1</strong>')
+    .replace(/（(\d+)）/g, '（<strong class="blank">$1</strong>）')
 }
 
 /** 题干 → HTML：在 boldBlanks 基础上支持块级 markdown 表格（2019 六的信道转移概率表等

@@ -174,7 +174,7 @@ window.BUPT801.answers["2020"] = {
   "2020-14": {
     "answer": "D",
     "exp": {
-      "concl": "选D。矩形星座 16QAM 可分解为同相、正交两路独立的 4ASK，只有两路同时判对符号才正确：$P_{s,16QAM}\\approx2P_{s,4ASK}-P_{s,4ASK}^2\\approx0.008$。",
+      "concl": "选D。矩形星座 16QAM 可分解为同相、正交两路独立的 4ASK，只有两路同时判对符号才正确：$P_{s,\\mathrm{16QAM}}\\approx2P_{s,\\mathrm{4ASK}}-P_{s,\\mathrm{4ASK}}^2\\approx0.008$。",
       "opts": {
         "A": "错误。0.002 是除以 2 的错误方向。",
         "B": "错误。误符号率不是直接相等。",

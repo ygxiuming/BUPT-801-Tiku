@@ -152,6 +152,36 @@ function inlineFigKeys(body) {
   return keys;
 }
 
+// ---------------- 数学排版卫生 ----------------
+// 缩写（PCM/16QAM/RAKE）与单位（kHz/bps/Hz）裸写进 $...$ 会被 KaTeX 排成斜体数学体，
+// 应移出公式或包 \\mathrm（2009 一-03 等 16 处，2026-11 用户反馈后清洗，防复发）。
+// cases 里裸英文词（else）同理，应 \\text{else}——cases 条件区出现多字母词基本必是这类问题，升级为错误。
+function bareWordsInTex(tex) {
+  return tex
+    .replace(/\\\\\s*(?:\[[^\]]*\])?/g, ' ') // 行分隔 \\ 及其可选 [2pt] 间距参数
+    .replace(/\\(?:begin|end)\s*\{[a-zA-Z*]+\}/g, ' ') // 环境名 cases/aligned… 不是内容
+    .replace(/\\(?:mathrm|text|operatorname|mathbf|mathit|mathtt|mathsf|textrm|textbf)\s*\{[^{}]*\}/g, ' ') // 正体包裹连同内容一起豁免
+    .replace(/\\[A-Za-z]+/g, ' ') // 其余控制序列（\\pi/\\dfrac/\\left…）
+}
+function checkMathHygiene(tex, p) {
+  const s = bareWordsInTex(tex);
+  const hits = [];
+  for (const m of s.matchAll(/[A-Z]{3,}/g)) hits.push(m[0]); // PCM/QAM/MFSK…（2 个大写多为变量积/信号点，如 XY、GH，不算）
+  for (const m of s.matchAll(/(?<![A-Za-z])(?:[kKMGT]?(?:Hz|bps)|Baud|dB)(?![A-Za-z])/g)) hits.push(m[0]); // Hz/kHz/bps/dB…
+  for (const m of s.matchAll(/[A-Z][a-z]{2,}/g)) hits.push(m[0]); // Viterbi 这类首字母大写词
+  // cases 条件区单扫环境内容（整段里有 \\sum_na_n、\\delta_{nm} 这类合法下标连排，全段扫会误报）：
+  // 条件区 3+ 连续小写字母基本必是裸 else/otherwise（应 \\text{…}）；fT/AT 这类 ≤2 字母变量积不算
+  for (const m of tex.matchAll(/\\begin\{cases\}([\s\S]*?)\\end\{cases\}/g)) {
+    for (const w of bareWordsInTex(m[1]).matchAll(/[a-z]{3,}/g)) hits.push(w[0]);
+  }
+  const bad = [...new Set(hits)];
+  if (!bad.length) return;
+  const isCases = /\\begin\s*\{cases\}/.test(tex);
+  for (const w of bad) {
+    (isCases ? errors : warns).push(`${p}: 数学内裸字母词 "${w}"（应 \\mathrm 包裹、\\text 包裹或移出公式）`);
+  }
+}
+
 function checkStrings(obj, p) {
   if (typeof obj === 'string') {
     if (!obj.includes('$')) return;
@@ -159,6 +189,7 @@ function checkStrings(obj, p) {
     for (let i = 1; i < disp.length; i += 2) {
       const tex = disp[i];
       if (!tex.trim()) continue;
+      checkMathHygiene(tex, p);
       try { renderLatex(tex); }
       catch (e) { errors.push(`${p}: KaTeX(显示)渲染失败 [${tex.slice(0, 80)}] -> ${e.message.slice(0, 120)}`); }
     }
@@ -168,6 +199,7 @@ function checkStrings(obj, p) {
     for (let i = 1; i < parts.length; i += 2) {
       const tex = parts[i];
       if (!tex.trim()) continue;
+      checkMathHygiene(tex, p);
       try { renderLatex(tex); }
       catch (e) { errors.push(`${p}: KaTeX(行内)渲染失败 [${tex.slice(0, 80)}] -> ${e.message.slice(0, 120)}`); }
     }

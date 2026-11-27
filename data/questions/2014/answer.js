@@ -520,8 +520,8 @@ window.BUPT801.answers["2014"] = {
         {
           "q": "对同一基带信号、相同边带功率的比较",
           "body": [
-            "DSB：$B_{DSB}=2W$，输入噪声功率 $N_i=N_0\\cdot 2W$；相干解调增益 $G=2$，$\\mathrm{SNR}_{out}=2\\cdot\\dfrac{S}{N_0\\cdot 2W}=\\dfrac{S}{N_0W}$。",
-            "SSB：$B_{SSB}=W$，输入噪声功率减半 $N_i=N_0W$；增益 $G=1$，$\\mathrm{SNR}_{out}=1\\cdot\\dfrac{S}{N_0W}=\\dfrac{S}{N_0W}$。",
+            "DSB：$B_{\\mathrm{DSB}}=2W$，输入噪声功率 $N_i=N_0\\cdot 2W$；相干解调增益 $G=2$，$\\mathrm{SNR}_{out}=2\\cdot\\dfrac{S}{N_0\\cdot 2W}=\\dfrac{S}{N_0W}$。",
+            "SSB：$B_{\\mathrm{SSB}}=W$，输入噪声功率减半 $N_i=N_0W$；增益 $G=1$，$\\mathrm{SNR}_{out}=1\\cdot\\dfrac{S}{N_0W}=\\dfrac{S}{N_0W}$。",
             "两者相等——制度增益的差别只是补偿了带宽的差别。"
           ],
           "ans": "×，抗噪声性能相同（在相同发送功率与同 $N_0$ 下）。"
