@@ -434,6 +434,10 @@ git commit -m "feat(<年>): 入库 <年> 真题（50 空 + 8 大题 + 16 张图�
 > 依赖：`pdf-figure-vector` 技能（`~/.agents/skills/pdf-figure-vector`，软链到 `~/.workbuddy/skills/`，
 > 自带 `.venv`：PyMuPDF/Pillow/numpy/vtracer）+ 本技能 `svgtools/` 四个脚本 + 系统 google-chrome
 > （compare.py 直接调，可用）。**只适用于矢量 PDF**（Word/LaTeX 排版类）；扫描件 probe 会报「位图为主」，退页图裁剪。
+>
+> **「用它的工具」≠「加载它的 SKILL.md」**：happy path 按下面 8 步直接跑脚本即可，无需 invoke 那个技能；
+> **MAE 偏高 / 字体替换 / z-order / 虚线相位等疑难，第一步先 Read
+> `~/.agents/skills/pdf-figure-vector/SKILL.md` 的坑清单**（写死路径直接读，不依赖 Skill 工具触发）再排查。
 
 1. **去水印**（灰虎类 PDF 必做）：原卷每页斜叠 ~35 张同位贴图 XObject 水印，直接抽取会带进 SVG。
 
