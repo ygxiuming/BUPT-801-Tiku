@@ -89,6 +89,9 @@ const ROUTES = [
   ['/paper/2009', '试卷页2009'],
   ['/practice?y=2009', '练习页2009'],
   ['/exam?y=2009', '考试页2009'],
+  ['/paper/2008', '试卷页2008'],
+  ['/practice?y=2008', '练习页2008'],
+  ['/exam?y=2008', '考试页2008'],
   ['/paper/2012', '试卷页2012'],
   ['/practice?y=2012', '练习页2012'],
   ['/exam?y=2012', '考试页2012'],
@@ -719,6 +722,56 @@ await step('练习页2009：大题（三-2 画图题）显示解析 → 双图�
   await sleep(240)
   if (!w.document.querySelector('.ans')) throw new Error('没有渲染解析块 .ans')
   // 三-2 解析配 a3fm/a3ph 两张 SVG 答案图
+  const figs = w.document.querySelectorAll('.figblock svg').length
+  if (figs < 2) throw new Error('解析配图只有 ' + figs + ' 张（应 ≥2）')
+  const judge = btnByText(w, '会')
+  if (!judge) throw new Error('大题自评按钮（会/模糊/不会）没出现')
+  click(w, judge)
+  await sleep(120)
+  if ((w.__vueErrors || []).length) throw new Error('Vue 错误: ' + w.__vueErrors[0])
+  w.close()
+})
+
+// 2008 与 2009 同构：第一节是「选择填空题」（20 空 sec:0 big 建模，42 项选项池），
+// 题图全部是矢量重绘 SVG；十 的 (a)(b)(c) 已按 2019-八 惯例归一为 2、组 +（1）（2）（3）。
+await step('试卷页2008：填空分节 + 选项池表格 + SVG 题图全部渲染', async () => {
+  const w = await openPage('/paper/2008', 'paper08')
+  const data = (w.BUPT801 && w.BUPT801.papers && w.BUPT801.papers['2008'].questions) || []
+  const big0 = data.filter((q) => q.type === 'big' && q.sec === 0)
+  if (big0.length !== 14) throw new Error('选择填空（sec:0）段数 ' + big0.length + '（应 14）')
+  const blankSum = big0.reduce((s, q) => s + q.score, 0)
+  if (blankSum !== 20) throw new Error('选择填空分值合计 ' + blankSum + '（应 20）')
+  const secTitles = [...w.document.querySelectorAll('.sec-title')].map((el) => el.textContent || '')
+  if (!secTitles.some((s) => s.includes('选择填空'))) throw new Error('第一节标题不是选择填空题：' + secTitles[0])
+  // 一-01 题干开头的选项池表格（42 项 (a)~(z)+(A)~(U)）必须渲染成真表格
+  const poolTable = w.document.querySelector('#q-一-01 .md-table')
+  if (!poolTable) throw new Error('一-01 题干里的选项池表格没渲染成 .md-table')
+  const poolRows = poolTable.querySelectorAll('tbody tr').length
+  if (poolRows < 13) throw new Error('选项池表格行数 ' + poolRows + '（应 14）')
+  // 8 张卷面题图（二/三-1/三-2/五/六-1/七-1/九/十）走 SVG 外壳
+  const figs = w.document.querySelectorAll('.figblock svg').length
+  if (figs < 8) throw new Error('试卷页题图只有 ' + figs + ' 张（应 8）')
+  // 十 的两级小问：2、3、 组标题 + 缩进的（1）（2）（3）
+  const t10 = w.document.querySelector('#q-十')
+  if (!t10) throw new Error('试卷页没有十题块')
+  const grps = [...t10.querySelectorAll('.sub-grp')].map((el) => el.textContent || '')
+  if (grps.length !== 2 || !grps.some((s) => s.startsWith('2、')) || !grps.some((s) => s.startsWith('3、'))) {
+    throw new Error('十题两级小问组标题异常：' + JSON.stringify(grps.map((s) => s.slice(0, 12))))
+  }
+  const kx = w.document.querySelectorAll('.katex-error').length
+  if (kx) throw new Error('katex-error ' + kx + ' 处')
+  if ((w.__vueErrors || []).length) throw new Error('Vue 错误: ' + w.__vueErrors[0])
+  w.close()
+})
+
+await step('练习页2008：大题（十 两级小问）显示解析 → 配图 → 自评', async () => {
+  const w = await openPage('/practice?y=2008&type=big&id=2008-十', 'prac08')
+  const b = btnByText(w, '显示解析') || btnByText(w, '查看解析')
+  if (!b) throw new Error('找不到「显示/查看解析」按钮')
+  click(w, b)
+  await sleep(240)
+  if (!w.document.querySelector('.ans')) throw new Error('没有渲染解析块 .ans')
+  // 十 解析配 a10enc/a10psd 两张 SVG 答案图
   const figs = w.document.querySelectorAll('.figblock svg').length
   if (figs < 2) throw new Error('解析配图只有 ' + figs + ' 张（应 ≥2）')
   const judge = btnByText(w, '会')
