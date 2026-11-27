@@ -45,7 +45,7 @@ try {
   fs.watch(IMG_ROOT, { recursive: true }, (_ev, name) => {
     const n = String(name || '')
     if (n.startsWith('_index.js') || n.includes(path.sep + '_index.js') || n.includes('/_index.js')) return
-    if (!/\.(png|jpe?g|webp|gif)$/i.test(n)) return
+    if (!/\.(png|jpe?g|webp|gif|svg)$/i.test(n)) return
     clearTimeout(imgWatchTimer)
     imgWatchTimer = setTimeout(() => {
       const year = n.split(path.sep)[0].split('/')[0]

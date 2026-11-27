@@ -88,7 +88,7 @@ function scanImageKeys(dir, acc = { keys: [], bad: [] }) {
     if (d.name.startsWith('_') || d.name.startsWith('.')) continue
     const full = path.join(dir, d.name)
     if (d.isDirectory()) { scanImageKeys(full, acc); continue }
-    if (!/\.(png|jpe?g|webp|gif)$/i.test(d.name)) continue
+    if (!/\.(png|jpe?g|webp|gif|svg)$/i.test(d.name)) continue
     const stem = path.basename(d.name, path.extname(d.name))
     const m = /^\d{4}-([^-]+)-(.+)$/.exec(stem)
     const key = (m ? m[2] : stem).trim()

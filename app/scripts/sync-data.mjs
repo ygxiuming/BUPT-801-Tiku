@@ -25,7 +25,7 @@ mkdirSync(join(pub, 'vendor'), { recursive: true })
 // **图库主链路是 data/images/<年>/****：位图（真实请求路径 `/data/images/…`）与自动生成的
 // 注册表 `_index.js` 都必须下发，缺一张就等于那张图空白。镜像式清理：源里已删除的文件
 // 同步从 public 移除，防老版本残留。
-const RASTER_RE = /\.(png|jpe?g|webp|gif|bmp)$/i
+const RASTER_RE = /\.(png|jpe?g|webp|gif|bmp|svg)$/i
 function copyAll(srcDir, dstDir) {
   if (!existsSync(srcDir)) { rmSync(dstDir, { recursive: true, force: true }); return } // 源目录整个没了 = 快照也别留
   mkdirSync(dstDir, { recursive: true })

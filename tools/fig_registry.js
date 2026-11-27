@@ -1,10 +1,10 @@
-// 图库注册表共享模块：data/images/<年>/**.png ↔ _index.js 注册表 之间的扫描/重建逻辑。
+// 图库注册表共享模块：data/images/<年>/**.{png,svg} ↔ _index.js 注册表 之间的扫描/重建逻辑。
 // 被两处使用：tools/emit_figures.mjs（落盘链路）与 server/index.js（启动同步 + 图片变更监听）。
 // 约定（过 Mimosa 扫描）：路径一律 path.join；写文件前先比对内容，无变化不写（防 git 噪音与监听自触发）。
 //
-// 存储形态（2026-11 定稿：图件只有位图，SVG 重绘已退役）：
-//   data/images/<年>/<年>-<题号>-<key>.png          题图（唯一维护对象：用户提供的截图，只许改名/垫边）
-//   data/images/<年>/answer/<年>-<题号>-<key>.png   解析配图，同命名
+// 存储形态（2026-11 定稿：图件以位图为主；2009 年起 SVG 矢量重绘作为试点并入同一条注册链路）：
+//   data/images/<年>/<年>-<题号>-<key>.png|.svg     题图（png = 用户截图只许改名/垫边；svg = 矢量重绘，仅 2009 试点）
+//   data/images/<年>/answer/<年>-<题号>-<key>.png|.svg  解析配图，同命名
 //   data/images/<年>/_meta.json                    可选：{ "<key>": { q, kind, desc } }，键序 = 图库显示序
 //   data/images/<年>/_index.js                     自动生成的注册表（浏览器/Node 两用，勿手改）
 // 注册值一律是位图描述符 { src, w, h }，前端 figToSvg() 包成「只有一张 <image> 的 svg 外壳」，
@@ -12,10 +12,43 @@
 const fs = require('fs');
 const path = require('path');
 
-const IMG_EXT = ['.png', '.jpg', '.jpeg', '.webp', '.gif']; // 越前优先级越高
+const IMG_EXT = ['.svg', '.png', '.jpg', '.jpeg', '.webp', '.gif']; // 越前优先级越高（同名 key svg 胜 png）
+
+// 从 SVG 根元素（<svg ...>）里取属性值；找不到返回 null。
+function svgAttr(head, name) {
+  const i = head.indexOf('<svg');
+  if (i === -1) return null;
+  const gt = head.indexOf('>', i);
+  const seg = head.slice(i, gt === -1 ? head.length : gt);
+  const j = seg.indexOf(name + '=');
+  if (j === -1) return null;
+  const after = seg.slice(j + name.length + 1);
+  const q = after.charAt(0);
+  if (q !== '"' && q !== "'") return null;
+  const end = after.indexOf(q, 1);
+  return end === -1 ? null : after.slice(1, end);
+}
 
 // 读图片像素尺寸（注册表要 w/h，外壳 svg 才能算对 viewBox）。只解析文件头，不依赖任何库。
 function imgSize(buf) {
+  // SVG：读根元素 width/height 属性（缺失退 viewBox），2009 起支持矢量重绘图
+  const head = buf.slice(0, 4096).toString('utf8');
+  if (head.indexOf('<svg') !== -1) {
+    const wS = svgAttr(head, 'width');
+    const hS = svgAttr(head, 'height');
+    const num = (s) => (s && /^[\d.]+(px|pt)?$/.test(s) ? Math.round(parseFloat(s)) : null);
+    const w = num(wS);
+    const h = num(hS);
+    if (w && h) return { w, h };
+    const vbs = svgAttr(head, 'viewBox');
+    if (vbs) {
+      const nums = vbs.trim().split(/[\s,]+/).map(Number);
+      if (nums.length >= 4 && nums.every((n) => isFinite(n))) {
+        return { w: Math.round(nums[2]), h: Math.round(nums[3]) };
+      }
+    }
+    return null;
+  }
   const u32 = (o) => buf.readUInt32BE(o);
   const u16be = (o) => buf.readUInt16BE(o);
   const u16le = (o) => buf.readUInt16LE(o);

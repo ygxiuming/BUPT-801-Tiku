@@ -86,6 +86,9 @@ const ROUTES = [
   ['/paper/2010', '试卷页2010'],
   ['/practice?y=2010', '练习页2010'],
   ['/exam?y=2010', '考试页2010'],
+  ['/paper/2009', '试卷页2009'],
+  ['/practice?y=2009', '练习页2009'],
+  ['/exam?y=2009', '考试页2009'],
   ['/paper/2012', '试卷页2012'],
   ['/practice?y=2012', '练习页2012'],
   ['/exam?y=2012', '考试页2012'],
@@ -675,6 +678,49 @@ await step('练习页2010：大题（维特比译码）显示解析 → 自评 �
   if (figs < 2) throw new Error('解析配图只有 ' + figs + ' 张（应 ≥2）')
   const tables = w.document.querySelectorAll('.ans .md-table').length
   if (!tables) throw new Error('解析里的维特比度量表没渲染成 .md-table')
+  const judge = btnByText(w, '会')
+  if (!judge) throw new Error('大题自评按钮（会/模糊/不会）没出现')
+  click(w, judge)
+  await sleep(120)
+  if ((w.__vueErrors || []).length) throw new Error('Vue 错误: ' + w.__vueErrors[0])
+  w.close()
+})
+
+// 2009 与 2010 同构：第一节是「选择填空题」（20 空 sec:0 big 建模），
+// (a)~(Z) 选项池印在一-01 题干开头；题图全部是矢量重绘 SVG（.svg 注册，同名 key 规则）。
+await step('试卷页2009：填空分节 + 选项池表格 + SVG 题图全部渲染', async () => {
+  const w = await openPage('/paper/2009', 'paper09')
+  const data = (w.BUPT801 && w.BUPT801.papers && w.BUPT801.papers['2009'].questions) || []
+  const big0 = data.filter((q) => q.type === 'big' && q.sec === 0)
+  if (big0.length !== 12) throw new Error('选择填空（sec:0）段数 ' + big0.length + '（应 12）')
+  const blankSum = big0.reduce((s, q) => s + q.score, 0)
+  if (blankSum !== 20) throw new Error('选择填空分值合计 ' + blankSum + '（应 20）')
+  const secTitles = [...w.document.querySelectorAll('.sec-title')].map((el) => el.textContent || '')
+  if (!secTitles.some((s) => s.includes('选择填空'))) throw new Error('第一节标题不是选择填空题：' + secTitles[0])
+  // 一-01 题干开头的选项池表格（42 项 (a)~(Z)）必须渲染成真表格
+  const poolTable = w.document.querySelector('#q-一-01 .md-table')
+  if (!poolTable) throw new Error('一-01 题干里的选项池表格没渲染成 .md-table')
+  const poolRows = poolTable.querySelectorAll('tbody tr').length
+  if (poolRows < 13) throw new Error('选项池表格行数 ' + poolRows + '（应 14）')
+  // 6 张卷面题图（三-1/三-2/四-2/五/十/十一）走 SVG 外壳（src 为 .svg 文件）
+  const figs = w.document.querySelectorAll('.figblock svg').length
+  if (figs < 6) throw new Error('试卷页题图只有 ' + figs + ' 张（应 6）')
+  const kx = w.document.querySelectorAll('.katex-error').length
+  if (kx) throw new Error('katex-error ' + kx + ' 处')
+  if ((w.__vueErrors || []).length) throw new Error('Vue 错误: ' + w.__vueErrors[0])
+  w.close()
+})
+
+await step('练习页2009：大题（三-2 画图题）显示解析 → 双图渲染 → 自评', async () => {
+  const w = await openPage('/practice?y=2009&type=big&id=2009-三-2', 'prac09')
+  const b = btnByText(w, '显示解析') || btnByText(w, '查看解析')
+  if (!b) throw new Error('找不到「显示/查看解析」按钮')
+  click(w, b)
+  await sleep(240)
+  if (!w.document.querySelector('.ans')) throw new Error('没有渲染解析块 .ans')
+  // 三-2 解析配 a3fm/a3ph 两张 SVG 答案图
+  const figs = w.document.querySelectorAll('.figblock svg').length
+  if (figs < 2) throw new Error('解析配图只有 ' + figs + ' 张（应 ≥2）')
   const judge = btnByText(w, '会')
   if (!judge) throw new Error('大题自评按钮（会/模糊/不会）没出现')
   click(w, judge)

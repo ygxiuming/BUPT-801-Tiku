@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1948" height="565" viewBox="0 0 1948 565" font-family="Times New Roman">
+<rect width="1948" height="565" fill="white"/>
+<polygon points="175.71,330.91 841.30,330.91 842.66,331.45 842.93,332.81 842.66,333.90 841.30,334.44 175.71,334.17 174.62,333.63 174.08,332.54 174.62,331.18 175.71,330.91" fill="#000000" stroke="none" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="836.95,323.56 863.89,332.81 836.67,341.79" fill="#000000" stroke="none" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="173.54,519.21 173.81,123.28 174.35,121.92 175.44,121.38 176.80,121.92 177.34,123.28 177.07,519.21 176.53,520.57 175.44,521.11 174.08,520.57 173.54,519.21" fill="#000000" stroke="none" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="166.46,127.64 175.44,100.43 184.69,127.64" fill="#000000" stroke="none" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="135.17" y="208.18" font-size="54.79895857690086" font-weight="normal" font-style="normal" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">1</text>
+<text x="104.69" y="208.18" font-size="54.79895857690086" font-weight="normal" font-style="normal" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="DejaVu Sans">+</text>
+<text x="131.35" y="471.32" font-size="54.79895857690086" font-weight="normal" font-style="normal" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">1</text>
+<text x="100.87" y="471.32" font-size="54.79895857690086" font-weight="normal" font-style="normal" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="DejaVu Sans">−</text>
+<text x="125.09" y="345.87" font-size="54.79895857690086" font-weight="normal" font-style="normal" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">0</text>
+<text x="154.49" y="90.63" font-size="35.50435461124904" font-weight="normal" font-style="normal" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">1</text>
+<text x="169.18" y="79.20" font-size="54.812565387134825" font-weight="normal" font-style="normal" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">(</text>
+<text x="200.47" y="79.20" font-size="54.812565387134825" font-weight="normal" font-style="normal" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">)</text>
+<text x="137.07" y="79.20" font-size="54.812565387134825" font-weight="normal" font-style="italic" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">s</text>
+<text x="184.41" y="79.20" font-size="54.812565387134825" font-weight="normal" font-style="italic" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">t</text>
+<text x="892.73" y="347.78" font-size="54.79895857690086" font-weight="normal" font-style="italic" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">t</text>
+<polygon points="1136.27,329.55 1801.86,329.82 1803.22,330.36 1803.49,331.45 1803.22,332.81 1801.86,333.36 1136.27,333.08 1135.18,332.54 1134.64,331.45 1135.18,330.09 1136.27,329.55" fill="#000000" stroke="none" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="1797.50,322.47 1824.44,331.45 1797.23,340.70" fill="#000000" stroke="none" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="1134.09,518.12 1134.37,121.92 1134.91,120.84 1136.00,120.29 1137.36,120.84 1137.90,121.92 1137.63,518.12 1137.09,519.48 1136.00,520.03 1134.64,519.48 1134.09,518.12" fill="#000000" stroke="none" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="1127.02,126.55 1136.00,99.34 1145.25,126.55" fill="#000000" stroke="none" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1085.66" y="351.59" font-size="54.79895857690086" font-weight="normal" font-style="normal" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">0</text>
+<text x="1114.50" y="93.90" font-size="35.50435461124904" font-weight="normal" font-style="normal" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">2</text>
+<text x="1132.46" y="82.47" font-size="54.81392347308952" font-weight="normal" font-style="normal" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">(</text>
+<text x="1163.75" y="82.47" font-size="54.81392347308952" font-weight="normal" font-style="normal" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">)</text>
+<text x="1093.27" y="82.47" font-size="54.81392347308952" font-weight="normal" font-style="italic" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">s</text>
+<text x="1147.69" y="82.47" font-size="54.81392347308952" font-weight="normal" font-style="italic" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">t</text>
+<text x="1853.29" y="346.69" font-size="54.81392347308952" font-weight="normal" font-style="italic" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">t</text>
+<text x="373.26" y="318.39" font-size="54.81392347308952" font-weight="normal" font-style="italic" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">T</text>
+<text x="1090.01" y="208.18" font-size="54.81392347308952" font-weight="normal" font-style="normal" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">1</text>
+<text x="1059.53" y="208.18" font-size="54.79895857690086" font-weight="normal" font-style="normal" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="DejaVu Sans">+</text>
+<text x="1085.93" y="471.32" font-size="54.81392347308952" font-weight="normal" font-style="normal" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">1</text>
+<text x="1055.72" y="471.32" font-size="54.79895857690086" font-weight="normal" font-style="normal" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="DejaVu Sans">−</text>
+<polyline points="175.71,194.03 358.84,194.03 358.84,465.06 539.25,465.06 539.25,194.03 743.07,194.03 743.07,329.55" fill="none" stroke="#000000" stroke-width="3.4014084507042255" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1138.45,460.16 1237.77,460.16 1237.77,188.86 1431.78,188.86 1431.78,460.16 1630.15,460.16 1630.15,193.22 1734.10,193.22 1734.10,332.00" fill="none" stroke="#000000" stroke-width="3.4014084507042255" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="548.23" y="321.93" font-size="54.81392347308952" font-weight="normal" font-style="normal" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">2</text>
+<text x="570.27" y="321.93" font-size="54.81392347308952" font-weight="normal" font-style="italic" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">T</text>
+<text x="716.40" y="389.14" font-size="55.02934445125956" font-weight="normal" font-style="normal" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">3</text>
+<text x="736.81" y="389.14" font-size="55.02934445125956" font-weight="normal" font-style="italic" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">T</text>
+<polyline points="1337.63,324.92 1338.18,337.98" fill="none" stroke="#000000" stroke-width="3.4014084507042255" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1531.92,324.92 1532.47,337.98" fill="none" stroke="#000000" stroke-width="3.4014084507042255" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1322.12" y="308.86" font-size="54.81392347308952" font-weight="normal" font-style="italic" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">T</text>
+<text x="1500.90" y="306.41" font-size="54.81392347308952" font-weight="normal" font-style="normal" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">2</text>
+<text x="1522.94" y="306.41" font-size="54.81392347308952" font-weight="normal" font-style="italic" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">T</text>
+<text x="1703.09" y="398.66" font-size="54.81392347308952" font-weight="normal" font-style="normal" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">3</text>
+<text x="1723.49" y="398.66" font-size="54.81392347308952" font-weight="normal" font-style="italic" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">T</text>
+<polyline points="1250.29,351.59 1232.60,406.28" fill="none" stroke="#000000" stroke-width="2.172366206914606" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1254.91" y="393.49" font-size="54.51913664374553" font-weight="normal" font-style="normal" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">2</text>
+<text x="1196.13" y="393.49" font-size="54.51913664374553" font-weight="normal" font-style="italic" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">T</text>
+<polyline points="1443.21,353.49 1425.80,407.91" fill="none" stroke="#000000" stroke-width="2.172366206914606" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1368.65" y="395.12" font-size="54.81392347308952" font-weight="normal" font-style="normal" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">3</text>
+<text x="1447.84" y="395.12" font-size="54.81392347308952" font-weight="normal" font-style="normal" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">2</text>
+<text x="1389.06" y="395.12" font-size="54.81392347308952" font-weight="normal" font-style="italic" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">T</text>
+<polyline points="1637.50,357.03 1620.09,411.45" fill="none" stroke="#000000" stroke-width="2.172366206914606" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1562.13" y="398.66" font-size="54.81392347308952" font-weight="normal" font-style="normal" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">5</text>
+<text x="1642.13" y="398.66" font-size="54.81392347308952" font-weight="normal" font-style="normal" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">2</text>
+<text x="1583.35" y="398.66" font-size="54.81392347308952" font-weight="normal" font-style="italic" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">T</text>
+</svg>
