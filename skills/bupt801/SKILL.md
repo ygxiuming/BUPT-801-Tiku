@@ -1,6 +1,6 @@
 ---
 name: bupt801
-description: "北邮801通信原理真题库入库技能。把待解析/里的新年份试卷 PDF + 答案图片，加工成结构化题库（题干/选项/答案/逐项解析/分步推导）+ 位图图库（用户提供的原卷截图 PNG，缺图从页图裁剪或自绘后截图）+ 可打印试卷页，并跑通校验与页面实测。当用户说『解析20XX年801真题』『把新试卷入库』『加一年真题』『801真题解析』『这道题补一张图』『这张图用我给的截图』『检查/统一图件格式规范』『选择题要题号/大题小问要分行/图片显示太大』『题库校验/修复』『把格式整改写进规范』时使用。"
+description: "北邮801通信原理真题库入库技能。把待解析/里的新年份试卷 PDF + 答案图片，加工成结构化题库（题干/选项/答案/逐项解析/分步推导）+ 图库（用户提供的原卷截图 PNG 原样入库；没给的图默认走 SVG 矢量重绘管线）+ 可打印试卷页，并跑通校验与页面实测。当用户说『解析20XX年801真题』『把新试卷入库』『加一年真题』『801真题解析』『这道题补一张图』『这张图用我给的截图』『图用 SVG 重绘/矢量重绘』『检查/统一图件格式规范』『选择题要题号/大题小问要分行/图片显示太大』『题库校验/修复』『把格式整改写进规范』时使用。"
 agent_created: true
 ---
 
@@ -17,13 +17,15 @@ agent_created: true
 | 解析 2027 年 801 真题 | 年份=2027，输入=`待解析/2027*.pdf` + `待解析/2027答案/`，全流程走完（含图、校验、实测） |
 | 只解析 2027 的试卷 | 只做转录 + groups + paper.js，不写答案 |
 | 2027 的答案到了，补解析 | 已有 paper.js，只补 answer.js |
-| 这题补一张图（用户没给的） | 从 300dpi 页图裁一张，或自绘后截图 → `data/images/<年>/<年>-<题号>-<key>.png` → `emit`（第 5 节） |
+| 这题补一张图（用户没给的） | **默认 SVG 矢量重绘**（第 5.6 节管线，`svgtools/`）→ `data/images/<年>/<年>-<题号>-<key>.svg` → `emit`；照片/复杂位图类难矢量化才退回页图裁剪 |
+| 图用 SVG 重绘 / 矢量重绘 | 明确指定走第 5.6 节管线，全卷图件可一并重绘（2009 年即整卷试点） |
 | 这张图用我给的截图 | 原样收进 `data/images/<年>/`（只许改名/垫白边）→ `emit`（第 5 节） |
 
-**默认必须做的事**（用户不说也要做）：①每道题独立解题、答案自己反复验证；②每道题都有解析；③**图件一律位图 PNG**（用户提供为准，缺的从页图裁或自绘后截图，见第 5 节）；④每张图 Read 核对（不切字、不带正文、不糊）；⑤**卷面排版三条硬规则**（选择题行首题号 / 大题小问一条一行 / 图件按固有尺寸显示，见第 5.5 节）；⑥`node tools/validate_data.js` 零错误零警告 + `node tools/check_format.mjs` 零问题 + `audit_layout.mjs` 逐年 ✓；⑦页面冒烟通过 + `check_assets.mjs` 全绿（它会抓"图库引用的图片没进快照"）；⑧**追加 `解析日志.md`**；⑨**git 提交**。
+**默认必须做的事**（用户不说也要做）：①每道题独立解题、答案自己反复验证；②每道题都有解析；③**图件双轨**：用户提供的 PNG 原样入库（只改名/垫边），没给的图**默认 SVG 矢量重绘**（第 5.6 节），照片类难矢量化的退回页图裁剪；④每张图 Read/对比图核对（不切字、不带正文、不糊、无豆腐块）；⑤**卷面排版三条硬规则**（选择题行首题号 / 大题小问一条一行 / 图件按固有尺寸显示，见第 5.5 节）；⑥`node tools/validate_data.js` 零错误零警告 + `node tools/check_format.mjs` 零问题 + `audit_layout.mjs` 逐年 ✓；⑦页面冒烟通过 + `check_assets.mjs` 全绿（它会抓"图库引用的图片没进快照"）；⑧**追加 `解析日志.md`**；⑨**git 提交**。
 
 > **图件红线**：**用户提供的 PNG 不许修改内容**——只许改名与垫白边（`tools/pad_png_margin.py`），
-> 禁止压缩、裁剪、重画、美化。自裁/自绘的图不受此限，但同样不重画原卷。
+> 禁止压缩、裁剪、重画、美化。SVG 矢量重绘图（本技能产出的）不受此限——它本身就是按原卷的忠实
+> 逐元素转录，但**必须过 MAE<10 + 逐张目检**才算数；自裁/自绘的位图同样不重画原卷语义。
 
 ---
 
@@ -39,11 +41,13 @@ agent_created: true
 待解析/<年>*.pdf            输入：试卷
 待解析/<年>答案/*.jpg       输入：答案（可能是手写批注或详细解析图片）
 data/chapters.js            两级章节→知识点（筛选维度，先读，复用已有知识点名）
-data/images/<年>/           **图库唯一来源**：`<年>-<题号>-<key>.png` 位图 + `answer/` 解析配图
+data/images/<年>/           **图库唯一来源**：`<年>-<题号>-<key>.png|.svg` 位图/矢量图 + `answer/` 解析配图
                             + `_meta.json`（可选，键序=显示序）+ `_index.js`（自动生成，勿手改）
 data/questions/<年>/        paper.js（真题）+ answer.js（答案与解析）
-tools/emit_figures.mjs      重建 _index.js（扫 data/images 位图 → 注册表）
-tools/crop_orig.py          裁图：从 300dpi 页图裁出图区（用户没给的图用）
+tools/emit_figures.mjs      重建 _index.js（扫 data/images 位图+SVG → 注册表）
+skills/bupt801/svgtools/    **SVG 矢量重绘管线**（第 5.6 节）：clean_wm.py 去水印 /
+                            cluster.py 图区聚类 / patch_pua.py 豆腐块修补 / merge_svg.py 合成图
+tools/crop_orig.py          裁图：从 300dpi 页图裁出图区（照片类难矢量化图用）
 tools/pad_png_margin.py     **PNG 加白边**：每边垫到 ≥5% 图宽（幂等；用户说「图太贴边」就跑它）
 tools/validate_data.js      数据+KaTeX+数值 校验
 tools/check_format.mjs      **版式数据体检**：题号/空号/小问编号/选项齐全/图件尺寸（不渲染页面）
@@ -58,9 +62,11 @@ app/                        Vue3 前端（index.html 登记数据 script）
 server/                     Express + Puppeteer（试卷 PDF 生成）
 ```
 
-> **SVG 链路已退役（2026-11）**：`data/figures/` 目录、`gen_figures_*.py`、`svgkit.py`、
-> `compare_figures.py`、`preview_figures.py`、`check_figure_overlap.js` 等全部删除。
-> 见到旧文档提到它们，一律按本文件的位图流程办。
+> **SVG 新旧两条链路别混（2026-11-28 更新）**：旧的 `data/figures/` 内联 SVG 链路（gen_figures_*.py、
+> svgkit.py、compare_figures.py、preview_figures.py、check_figure_overlap.js）**仍是删除状态，不要恢复**；
+> 现行的是**文件式 SVG 注册链路**（2009 起试点，见第 5.6 节）：`.svg` 作为独立文件放
+> `data/images/<年>/`，与 PNG 走同一条 emit/注册表/`figToSvg()` 外壳链路。旧文档提到 `data/figures/`
+> 的一律作废，提到「图件全位图」的按本文件双轨办。
 
 ---
 
@@ -130,13 +136,16 @@ pdftoppm -r 300 -png "待解析/<年>xxx.pdf" /tmp/w801/<年>/p   # 300dpi 够�
 - 公式里的裸 `<` 会被 innerHTML 当标签吞，数据层已统一 `escHtml`，但别自己再拼 HTML。
 - 解析正文里**单独一行 `[[fig:key]]`** = 「图插在这里」，试卷页与解析正文都在原位渲染。
 
-### ⑤ 图件（全部位图，一张都不能少）
+### ⑤ 图件（用户 PNG 原样 + 缺图默认 SVG 矢量重绘，一张都不能少）
 
-**来源只有三种，全部落成 PNG 进 `data/images/<年>/`**（规范详见第 5 节与 `data/images/_TEMPLATE.md`）：
+**来源三种，落成 `.png` 或 `.svg` 进 `data/images/<年>/`**（规范详见第 5 节与 `data/images/_TEMPLATE.md`）：
 
-1. **用户提供**（默认，优先用）：原样收进 `data/images/<年>/[answer/]`，按 `<年>-<题号>-<key>.png` 改名。
+1. **用户提供**（优先，位图轨）：原样收进 `data/images/<年>/[answer/]`，按 `<年>-<题号>-<key>.png` 改名。
    **只许改名与垫白边，禁止改内容**（不压缩、不裁剪、不重画）。
-2. **页图裁剪**（用户没给的卷面图）：从第 ② 步的 300dpi 页图上裁——
+2. **SVG 矢量重绘**（**缺图默认**，矢量轨）：对矢量 PDF（Word/LaTeX 排版类）里的卷面图，用
+   pdf-figure-vector 技能管线逐元素重建为自包含 `.svg`——无水印、无扫描噪点、放大不糊、文件小。
+   全流程见第 5.6 节，工具在 `skills/bupt801/svgtools/`。**解析配图同样适用**（放 `answer/`）。
+3. **页图裁剪**（退路）：照片/复杂位图类难以矢量化的图，从第 ② 步的 300dpi 页图上裁——
 
 ```bash
 PY=/home/xiuming/.workbuddy/binaries/python/envs/default/bin/python
@@ -144,20 +153,25 @@ $PY tools/crop_orig.py /tmp/w801/<年>/p-3.png 210,640,1180,900 \
     --out data/images/<年>/<年>-三-q3recv.png      # 解析配图放 data/images/<年>/answer/
 ```
 
-3. **自绘后截图**（卷面没有、解析确实需要的示意图）：画成图（HTML/PIL/matplotlib 均可）后**截图保存 PNG**，
-   宽 900~1600px，命名同上；不保留矢量源文件，也不做"重绘 vs 原卷"对照（对照闭环已停用）。
-
-收尾三步（每张图都要过）：
+SVG 轨的收尾（每张图都要过，详见 5.6）：
 
 ```bash
-$PY tools/pad_png_margin.py data/images/<年>     # 四边垫白到 ≥5% 图宽（幂等；用户自备图也只做这一步加工）
-node tools/emit_figures.mjs <年>                 # 重建该年注册表 _index.js（打印 N figures；不合规文件名会列出来）
+SVGPY=/home/xiuming/.agents/skills/pdf-figure-vector/.venv/bin/python    # PyMuPDF/vtracer 现成
+$SVGPY skills/bupt801/svgtools/patch_pua.py scan  /tmp/w801/<年>/out/*/*.svg   # 全量扫豆腐块（必做）
+$SVGPY skills/bupt801/svgtools/patch_pua.py fix   <有豆腐的.svg>
+# MAE 验收（compare.py 直接调系统 Chrome，可用；本机 puppeteer 无头才崩 EXIT=133）
+$SVGPY <pdf-figure-vector>/scripts/compare.py --pdf <cleaned.pdf> --page N --bbox x0,y0,x1,y1 \
+    --svg <图>.svg --out <图目录>            # MAE < 10/255 才算过；再看 _side.png 目检
+node tools/emit_figures.mjs <年>             # 重建注册表（PNG/SVG 同一条链路）
 ```
 
-- **命名就是 key**：`<年>-<题号>-<key>.png` 最后一个 `-` 后那段 = 数据里 `fig:"key"`。
+- **命名就是 key**：`<年>-<题号>-<key>.png|.svg` 最后一个 `-` 后那段 = 数据里 `fig:"key"`。
   用户给的「年份-题号-3-1.png」这种名字，末段不是 key，**先按内容对回语义 key 再改名**（如 → `q3eye1.png`）。
 - **一题多图**：都写成解析 body 里的 `[[fig:key]]`，`st.fig` 只保留其中一个（详见 5.4）。
-- 每张图落库前 **Read 核对**：不切字、不带进相邻正文、图注/轴标签完整、不糊。
+  **试卷页一大题只支持一个 `st.fig`**：原卷一道大题多张配图且分开落位时，按 2009-三/四 先例
+  拆成 `<题号>-1/<题号>-2` 两条记录；同一落位的两小图可纵向合成一张（`svgtools/merge_svg.py`，同 2010-七 先例）。
+- 每张图落库前 **Read 核对**：位图看裁片本身；SVG 看 `compare.py` 的 `_side.png`（左 PDF/右 SVG）——
+  **MAE<10 也会藏豆腐块和切字，目检不可省**。
 - 当前会话**读不了图片就停手告诉用户，禁止凭文字描述盲裁/盲画**——2015 年出过拓扑错误。
 
 ### ⑥ 校验
@@ -291,9 +305,11 @@ git commit -m "feat(<年>): 入库 <年> 真题（50 空 + 8 大题 + 16 张图�
 - [ ] 选择题 N 题 / 大题 M 题 / 总分 150（以原卷为准，同步 `sections` 分值）
 - [ ] 每道选择题有 `concl + A~D 逐项 + note`；每道大题有 `intro + 分步 + 每问 ans + summary + pitfalls`
 - [ ] 与参考答案不一致处，解析里写明差异和理由
-- [ ] **图件全位图**：`data/images/<年>/[answer/]<年>-<题号>-<key>.png`，命名与 `fig:"key"` 一致；
-      每张 Read 核过（不切字/不带正文/不糊）；四边留白 ≥5% 图宽（`pad_png_margin.py`）
-- [ ] **用户提供的 PNG 内容未动**（只改名/垫边），自裁自绘图同样不重画原卷
+- [ ] **图件双轨**：用户截图 PNG（`<年>-<题号>-<key>.png`，只改名/垫边）+ 缺图 SVG 矢量重绘
+      （`<年>-<题号>-<key>.svg`，第 5.6 节管线）；命名与 `fig:"key"` 一致；
+      位图每张 Read 核过 + 四边留白 ≥5%（`pad_png_margin.py`）；
+      SVG 每张 MAE<10/255（`compare.py`）+ `_side.png` 逐张目检（无切字/无正文/无豆腐块）
+- [ ] **用户提供的 PNG 内容未动**（只改名/垫边）；SVG 重绘图必须忠实原卷（MAE 验收即对此负责）
 - [ ] 有图的题 `fig:"key"` 与文件名 key 一致；`_meta.json` 键序按题号排全（要么不写，要么写全）
 - [ ] 文字/数值与原卷不一致处已按 **PDF 为准** 改正（不是截个图去迁就文字）
 - [ ] 选择题每题行首有题号（`1．`）、每张选项表标了空号（`（n）选项` / `共用选项`）
@@ -327,7 +343,12 @@ git commit -m "feat(<年>): 入库 <年> 真题（50 空 + 8 大题 + 16 张图�
 | 选项只显示第一套 | 组上没写 `optionSets`，或题上没写 `oKey` |
 | Bash 写 `.js` 被拦（EPERM） | Mimosa 安全 Hook；改用 Write 工具或项目内 node 脚本 |
 | `require(app/...)` 报 ESM 错 | `app/` 是 `type:module`，KaTeX 一律从 `server/node_modules` require |
-| Chrome 截图 EXIT=133 | 本机无 Chrome，页面对齐只能用 jsdom（`audit_layout` / `smoke_pages`） |
+| Chrome 截图 EXIT=133 | **puppeteer** 无头崩；pdf-figure-vector 的 `compare.py` 直接调系统 google-chrome **可用**（2009 实测） |
+| SVG 图里出现 □□ 豆腐块 | Word 数学符号在私用区（PUA U+F0XX）+ 子集缺字回退系统字体所致。`svgtools/patch_pua.py scan` 全量扫（**MAE<10 会掩盖它**），fix 前先裁 PDF 放大核对真字形——映射表**换一套 PDF 要复核**（2009 卷 F0E5=Σ/F0CE=∈ 与标准 Adobe Symbol 相反） |
+| 抽出的 SVG 带灰虎水印 | 原 PDF 每页 ~35 张同位贴图 XObject；先 `svgtools/clean_wm.py` 生成 cleaned PDF 再抽取（只删水印图，文字/矢量零损伤，渲染差分自检必须为 0） |
+| SVG 抽出来切了轴标签 / 带进题干正文 | bbox 松紧问题：紧了切标签、松了混正文。跑 `svgtools/cluster.py` 出候选簇 + probe 渲染图目测，每张过 `_side.png` 目检后微调重抽 |
+| emit 把 PNG 注册成怪尺寸（如 716×716） | PNG 元数据里嵌着 `<svg` 字样被内容嗅探误判（2019-2022 踩过）；`fig_registry.js: imgSize` 已改**位图魔数优先、SVG 嗅探兜底**，改这段代码别颠倒顺序 |
+| 扫描件整页是图、SVG 抽不出来 | `probe.py --bbox` 报「位图为主」的卷面（扫描 PDF/照片图）不走 SVG 轨，退回页图裁剪（`crop_orig.py`） |
 | 校验器 "数值抽查失败" | 先怀疑抽查公式本身错了，再用独立数值积分复核 |
 | 数值抽查：带通采样"混叠"判据 | 不能用 fold 折叠镜像判等；要判谱副本（周期 fs 平移）两两不交，逐区间对 `a<d && c<b` |
 | 数值抽查：哈夫曼平均码长 | L = 各次合并时子树概率之和；别给叶子预置深度再乘权 |
@@ -339,32 +360,36 @@ git commit -m "feat(<年>): 入库 <年> 真题（50 空 + 8 大题 + 16 张图�
 | Vue 模板里 `xxx()` 报 `is not a function` | 模板里的裸标识符只解析到**组件实例**：`import { fn }` 之后还要在 `methods` 里挂一份（见 `BigSol.vue: normSubNo`） |
 | 冒烟报"找不到 td[data-k]"、页面空白 | `openPage(route, tag)` 的 tag 命中 ESM 缓存、app 没重新挂载（脚本已自动加序号） |
 
-## 5. 图件规范（唯一口径，全位图）
+## 5. 图件规范（唯一口径：位图 + SVG 双轨）
 
-> 图件只有一条链路：**`data/images/<年>/` 下的 PNG**。判断标准一句话——**图就是原卷截图（或按原卷的忠实转录图），
-> 不重画、不美化、不做"重绘 vs 原卷"对照**。
+> 两条链路并存（2026-11-28 起）：**位图轨**——图是原卷截图，只许改名/垫边；**矢量轨**——图是
+> 按原卷 PDF 逐元素重建的忠实转录 SVG，MAE<10 + 目检兜底。都不重画原卷语义、不做"重绘 vs 原卷"对照闭环。
 
 ### 5.1 命名与目录
 
-- `<年>-<题号>-<key>.png`；题图放年目录根，解析配图放 `answer/` 子目录。`key` = 文件名最后一个 `-` 后那段，
-  必须等于数据里的 `fig:"key"`，只允许 `A-Za-z0-9_-`。
+- `<年>-<题号>-<key>.png|.svg`；题图放年目录根，解析配图放 `answer/` 子目录。`key` = 文件名最后一个 `-` 后那段，
+  必须等于数据里的 `fig:"key"`，只允许 `A-Za-z0-9_-`。同一 key 不许 png/svg 混放（注册表同名 svg 优先）。
 - `_meta.json`（可选）给 key 补 `{ q, kind, desc }` 并定图库显示序。**要么不写，要么把该年全部 key 按题号序写全**
   ——只写一个 key 会把其余全排到末尾（2021 的 `q3ht` 因此跑到图库第一位）。
 
 ### 5.2 来源与加工红线
 
-1. **用户提供（默认）**：原样入库，**只许改名 + `pad_png_margin.py` 垫白边**；禁改内容/压缩/裁剪/重画。
-2. **页图裁剪**：300dpi 页图（字小用 400）→ `crop_orig.py` → 宽 900~1600px、PNG、单张 ≤250 kB；
-   含图注/轴标签/子图编号，**不含**题干正文与题号「三、」；不重画、不美化。
-3. **自绘后截图**：卷面没有的示意图才画；画完截图存 PNG（宽 900~1600px），不留矢量源文件。
-4. 有意改动（修正原卷笔误）不体现在图上——图永远照原卷，差异写进 `sol.pitfalls` 与解析日志。
+1. **用户提供（位图轨，默认优先）**：原样入库，**只许改名 + `pad_png_margin.py` 垫白边**；禁改内容/压缩/裁剪/重画。
+2. **SVG 矢量重绘（矢量轨，缺图默认）**：第 5.6 节管线产出，**MAE<10/255 + `_side.png` 目检**双验收；
+   文字必须可读（豆腐块=未过验收）；自包含单文件（字体 base64 内嵌），命名同位图。
+3. **页图裁剪（位图轨退路）**：照片/复杂位图类难矢量化图用；300dpi 页图（字小用 400）→ `crop_orig.py` →
+   宽 900~1600px、PNG、单张 ≤250 kB；含图注/轴标签/子图编号，**不含**题干正文与题号「三、」。
+4. **自绘后截图**：卷面没有的示意图才画；画完截图存 PNG（宽 900~1600px），不留矢量源文件。
+5. 有意改动（修正原卷笔误）不体现在图上——图永远照原卷，差异写进 `sol.pitfalls` 与解析日志。
 
 ### 5.3 留白与生效
 
-- 四边垫白到 **≥5% 图宽**：`python tools/pad_png_margin.py data/images/<年>`（幂等；只加白不裁内容；
+- 位图四边垫白到 **≥5% 图宽**：`python tools/pad_png_margin.py data/images/<年>`（幂等；只加白不裁内容；
   原卷自带大纸边的那边自然不动）。垫完**必须重建注册表**（`emit <年>`，w/h 变了）。
-- 生效链路：`emit_figures.mjs` 扫 `data/images/<年>/` → `_index.js` 注册 `{ src, w, h }` →
-  前端 `figToSvg()` 包成 `<image>` 外壳 → 正文/图库/灯箱/版式审计全套照旧。
+- **SVG 的留白**：抽取时 bbox 本身贴边，正白边靠前端 `figToSvg()` 外壳 `pad=18px`（≈2.6%）；
+  用户嫌贴边就在 SVG 根元素扩 viewBox 或调 render.js 的 pad 默认值，**别去改 pad_png_margin（那只认位图）**。
+- 生效链路（PNG/SVG 同一条）：`emit_figures.mjs` 扫 `data/images/<年>/` → `_index.js` 注册 `{ src, w, h }` →
+  前端 `figToSvg()` 包成 `<image>` 外壳 → 正文/图库/灯箱/版式审计全套照旧（`.svg` 作为 `<image>` 外链同样渲染）。
 - 生产 3000：改图/放图后**刷新即生效**（server 监听 + no-cache）；dev 快照要 `npm run sync`。
 
 ### 5.4 一题多图与显示尺寸
@@ -403,6 +428,41 @@ git commit -m "feat(<年>): 入库 <年> 真题（50 空 + 8 大题 + 16 张图�
 - 根因：只有 viewBox、没有固有尺寸的图会被 `max-width:100%` 当成 `width:100%`，小图被放大数倍。
 - 修法（唯一）：`lib/render.js` 的 `inlineFigure()` 按注册的 w/h 算固有尺寸，夹到 **320~680px** 再写死 `width/height`。
 - 图库缩略图与放大弹窗是另一套尺寸逻辑，别混。
+
+### 5.6 SVG 矢量重绘管线（缺图默认轨，2009 整卷验证）
+
+> 依赖：`pdf-figure-vector` 技能（`~/.agents/skills/pdf-figure-vector`，软链到 `~/.workbuddy/skills/`，
+> 自带 `.venv`：PyMuPDF/Pillow/numpy/vtracer）+ 本技能 `svgtools/` 四个脚本 + 系统 google-chrome
+> （compare.py 直接调，可用）。**只适用于矢量 PDF**（Word/LaTeX 排版类）；扫描件 probe 会报「位图为主」，退页图裁剪。
+
+1. **去水印**（灰虎类 PDF 必做）：原卷每页斜叠 ~35 张同位贴图 XObject 水印，直接抽取会带进 SVG。
+
+   ```bash
+   SVGPY=/home/xiuming/.agents/skills/pdf-figure-vector/.venv/bin/python
+   $SVGPY skills/bupt801/svgtools/clean_wm.py "待解析/<年>.pdf" /tmp/w801/<年>/clean.pdf
+   ```
+   原理：跨页出现 ≥6 次的 image bbox = 水印集，redact 只删图（text/graphics=NONE）；自检渲染差分必须 0。
+
+2. **定 bbox**：`cluster.py <clean.pdf> <页...>` 输出 drawings 空间簇（候选图区）；配合
+   `pdf-figure-vector` 的 `probe.py --pdf clean.pdf --page N --render 页图.png --zoom 2` 目测微调，
+   再 `probe.py --bbox x0,y0,x1,y1` 判构成（「✓ 原生矢量为主」才继续；全 16 张 0% 位图覆盖是常态，
+   10% 以下的小位图碎片会被原样内嵌，属正常）。
+3. **抽取**：`extract_figure.py --pdf clean.pdf --page N --bbox … --out /tmp/w801/<年>/out/<key> --name <key>
+   --no-pptx --no-open`（自包含 SVG：路径+文字+内嵌字体子集，画布 1948 宽）。
+4. **豆腐块全量扫描**（必做，MAE 掩盖不了它漏检）：`patch_pua.py scan out/*/*.svg` → 有则先裁 PDF 放大
+   核对该位置真字形 → 改映射表 → `patch_pua.py fix`。**映射表按 PDF 实测校准**：2009 卷
+   F0E5=Σ、F0CE=∈、F067=•，与标准 Adobe Symbol 相反/不同，换 PDF 别直接信默认表。
+5. **MAE 验收**：`compare.py --pdf clean.pdf --page N --bbox … --svg <图>.svg --out <目录>`，
+   **MAE < 10/255**；再看 `_side.png`（左 PDF/右 SVG）逐张目检——切轴标签、混正文、豆腐块都在这一步抓。
+6. **合成图**（同题两小图挤一个 fig 槽位时）：`merge_svg.py a.svg b.svg out.svg [间隙px]`，
+   保留各自 `<style>` 字体内嵌；输出与两原件逐字节可复现。
+7. **落库**：改名为 `<年>-<题号>-<key>.svg` 拷进 `data/images/<年>/[answer/]` → `_meta.json` 写全 key
+   → `emit <年>`。命名/注册/前端渲染与 PNG 完全同链路。
+8. **试卷页一题多图的版式决策**（先想清楚再动手）：大题下多个小题各有配图 → 拆 `<题号>-1/-2` 两条记录
+   （2009-三/四 先例，分值均摊写进解析日志）；小图同落位 → merge 成一张（2010-七 图(a)(b) 先例）。
+
+**2009 实测基线**：15 张全 MAE<10（1.02~9.28），豆腐块 8 张中招（PUA 表校准后清零），
+bbox 平均微调 1~2 轮；管线全程（去水印→15 张 SVG→验收→落库）约一个工作时段。
 
 ## 6. 多会话并行
 

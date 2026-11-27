@@ -1,9 +1,9 @@
 # 交接文档 · 北邮801真题库
 
 > 数据格式、加载链路、工具链与已知坑的速查手册。配合 `skills/bupt801/SKILL.md`（入库流程）与 `README.md`（使用说明）阅读。
-> 最后更新：2026-11-01（图件：全量位图 PNG，SVG 重绘链路已退役删除）
+> 最后更新：2026-11-28（图件双轨：位图为主 + 2009 起 SVG 矢量重绘试点并入注册链路，缺图默认走 SVG 管线）
 
-## 一、data/ 目录格式（2026-11-01 定稿：图件全位图，SVG 已退役）
+## 一、data/ 目录格式（2026-11-28 更新：图件位图 + SVG 双轨）
 
 ```
 data/
@@ -24,7 +24,8 @@ data/
 ### 关键约定
 
 - **题目与答案分离**：paper.js 不含 `answer/exp/sol`；answer.js 按题目 id 存答案与解析。加载后由 `hydrateAnswers()` 就地合并回题目对象（前端 `app/src/lib/data.js`，server `server/lib/load-data.js`，校验器 `tools/validate_data.js` 三处同逻辑）。
-- **图库一层：位图 + 自动注册表**（2026-11 起 SVG 重绘已退役，`data/figures/` 已删除）：`data/images/<年>/[answer/]<年>-<题号>-<key>.png` 是唯一维护对象——**用户提供的截图只许改名与垫白边（`tools/pad_png_margin.py`），禁改内容**；用户没给的图从 300dpi 页图裁（`tools/crop_orig.py`）或自绘后截图。`data/images/<年>/_index.js` 是自动生成的注册表——server 启动时全量对齐 + 运行中监听 `data/images` 变化自动重建（`tools/fig_registry.js`），没起 server 就跑 `node tools/emit_figures.mjs <年>`。注册 `figures["年"][key] = { src, w, h }`（位图描述符，前端 `figToSvg()` 包成 `<image>` 外壳）与 `figureMeta["年"][key] = { q, kind, desc }`。**覆盖陷阱**：`app/public/data` 是下发快照，别改那里的副本（sync 会用 data/ 覆盖回去）。
+- **图库两层来源，一条注册链路**（2026-11-28 起）：`data/images/<年>/[answer/]<年>-<题号>-<key>.png|.svg`。
+  **位图轨**：用户提供的截图只许改名与垫白边（`tools/pad_png_margin.py`），禁改内容；照片类难矢量化图从 300dpi 页图裁（`tools/crop_orig.py`）。**矢量轨（缺图默认）**：SVG 矢量重绘——pdf-figure-vector 管线逐元素重建 + `skills/bupt801/svgtools/`（clean_wm 去水印 / cluster 图区聚类 / patch_pua 豆腐块修补 / merge_svg 合成图），验收 MAE<10/255 + `_side.png` 目检；流程见 SKILL.md 第 5.6 节。`data/images/<年>/_index.js` 是自动生成的注册表（`.svg` 同链路注册，同名 key svg 优先）——server 启动时全量对齐 + 运行中监听自动重建（`tools/fig_registry.js`），没起 server 就跑 `node tools/emit_figures.mjs <年>`。注册 `figures["年"][key] = { src, w, h }`（前端 `figToSvg()` 包成 `<image>` 外壳，`.svg` 外链同样渲染）与 `figureMeta["年"][key] = { q, kind, desc }`。**imgSize 位图魔数优先**：用户 PNG 元数据里嵌 `<svg` 字样曾致 2019-2022 注册尺寸误判，SVG 文本嗅探只作魔数全不匹配时的兜底。**覆盖陷阱**：`app/public/data` 是下发快照，别改那里的副本（sync 会用 data/ 覆盖回去）。旧的 `data/figures/` 内联链路保持删除状态，不要恢复。
 - **选项组多套选项**：2026 起组内可声明 `optionSets: ["options5","options6"]` 且题目用 `oKey` 指定用哪套；2025 旧约定（`options12/13/25/26` 按 blank 号）继续兼容。渲染端（PaperView / print-html.js）先看 optionSets 再回退旧键。
 - **公式**：`$...$` / `$$...$$`（KaTeX）；JS 字符串里反斜杠双写。渲染层统一做 HTML 转义（公式里的裸 `<` 会被 innerHTML 当标签吞掉）。
 - **数据一律是挂 `window.BUPT801` 的 .js**（不用 fetch/json）。
@@ -58,7 +59,7 @@ data/
 
 ## 四、已知坑（重要）
 
-1. **图件全位图**（2026-11 起 SVG 重绘已退役）：唯一来源 `data/images/<年>/[answer/]<年>-<题号>-<key>.png`——用户提供的截图只许改名/垫边（`pad_png_margin.py`），禁改内容；没给的图从 300dpi 页图裁（宽 900~1600、PNG、≤250 kB，框内含图注/轴标签、不含题干与题号）。规范见 SKILL.md 第 5 节。
+1. **图件双轨**（2026-11-28 起）：`data/images/<年>/[answer/]<年>-<题号>-<key>.png|.svg`——用户提供的位图只许改名/垫边（`pad_png_margin.py`），禁改内容；**没给的图默认 SVG 矢量重绘**（`skills/bupt801/svgtools/` 管线，MAE<10 + 目检，流程见 SKILL.md 第 5.6 节）；照片类难矢量化才退页图裁剪（宽 900~1600、PNG、≤250 kB，框内含图注/轴标签、不含题干与题号）。规范见 SKILL.md 第 5 节。
 1b. **文件名就是 key**：`<年>-<题号>-<key>.png` 里最后一个 `-` 之后那段必须等于数据里 `fig:"key"`；截图工具默认名（`截图 2026-10-29 19-32-25.png`）会被注册表拒收（emit 会打印清单）。
 2. **公式里的 `<`**：数据必须经 `escHtml`（前端）/`esc`（server）转义再进 innerHTML，否则如 `$H\le L<H+1$` 的 `<H+1$…>` 整段被浏览器吞成标签。
 3. **Lightbox 里的 SVG**：只有 viewBox 无固有尺寸会塌缩成小白块，打开时按宽高比显式注入 width/height（Lightbox.vue figSvg）。
