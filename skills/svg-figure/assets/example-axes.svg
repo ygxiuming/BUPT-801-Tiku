@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" width="320">
+  <style>text { font-family: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif; }</style>
+  <rect x="0" y="0" width="320" height="200" fill="#ffffff"/>
+  <line x1="25" y1="150" x2="295" y2="150" stroke="#000000" stroke-width="1"/>
+  <line x1="25" y1="150" x2="25" y2="25" stroke="#000000" stroke-width="1"/>
+  <text x="68" y="166" font-size="10" fill="#334155">0.5</text>
+  <text x="135" y="166" font-size="10" fill="#334155">1</text>
+  <text x="200" y="166" font-size="10" fill="#334155">1.5</text>
+  <text x="295" y="172" font-size="12" fill="#111111" font-style="italic" text-anchor="end">t/ms</text>
+</svg>
