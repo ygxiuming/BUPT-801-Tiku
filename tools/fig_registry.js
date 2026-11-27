@@ -30,25 +30,9 @@ function svgAttr(head, name) {
 }
 
 // 读图片像素尺寸（注册表要 w/h，外壳 svg 才能算对 viewBox）。只解析文件头，不依赖任何库。
+// 位图魔数优先判定；都没有时才按 SVG 文本兜底——用户 PNG 的元数据里可能嵌着 "<svg" 字样
+// （2019/2020/2021/2022 各有截图在前 4KB 带源码标记，按内容嗅探会把它们误判成 SVG）。
 function imgSize(buf) {
-  // SVG：读根元素 width/height 属性（缺失退 viewBox），2009 起支持矢量重绘图
-  const head = buf.slice(0, 4096).toString('utf8');
-  if (head.indexOf('<svg') !== -1) {
-    const wS = svgAttr(head, 'width');
-    const hS = svgAttr(head, 'height');
-    const num = (s) => (s && /^[\d.]+(px|pt)?$/.test(s) ? Math.round(parseFloat(s)) : null);
-    const w = num(wS);
-    const h = num(hS);
-    if (w && h) return { w, h };
-    const vbs = svgAttr(head, 'viewBox');
-    if (vbs) {
-      const nums = vbs.trim().split(/[\s,]+/).map(Number);
-      if (nums.length >= 4 && nums.every((n) => isFinite(n))) {
-        return { w: Math.round(nums[2]), h: Math.round(nums[3]) };
-      }
-    }
-    return null;
-  }
   const u32 = (o) => buf.readUInt32BE(o);
   const u16be = (o) => buf.readUInt16BE(o);
   const u16le = (o) => buf.readUInt16LE(o);
@@ -75,6 +59,24 @@ function imgSize(buf) {
       }
       i += 2 + u16be(i + 2);
     }
+  }
+  // SVG 兜底：读根元素 width/height 属性（缺失退 viewBox），2009 起支持矢量重绘图
+  const head = buf.slice(0, 4096).toString('utf8');
+  if (head.indexOf('<svg') !== -1) {
+    const wS = svgAttr(head, 'width');
+    const hS = svgAttr(head, 'height');
+    const num = (s) => (s && /^[\d.]+(px|pt)?$/.test(s) ? Math.round(parseFloat(s)) : null);
+    const w = num(wS);
+    const h = num(hS);
+    if (w && h) return { w, h };
+    const vbs = svgAttr(head, 'viewBox');
+    if (vbs) {
+      const nums = vbs.trim().split(/[\s,]+/).map(Number);
+      if (nums.length >= 4 && nums.every((n) => isFinite(n))) {
+        return { w: Math.round(nums[2]), h: Math.round(nums[3]) };
+      }
+    }
+    return null;
   }
   return null; // 认不出来：调用方退回像素级无法计算，用占位并告警
 }
