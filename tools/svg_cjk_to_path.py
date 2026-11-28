@@ -85,6 +85,8 @@ def main():
     ap.add_argument("--bbox", required=True, help="x0,y0,x1,y1（pt）")
     ap.add_argument("--width", type=int, default=1948)
     ap.add_argument("--margin", type=int, default=8)
+    ap.add_argument("--drop-images", action="store_true",
+                    help="删除与所画 CJK 字形相交的内嵌页图裁片 <image>")
     ap.add_argument("svg")
     a = ap.parse_args()
 
@@ -140,7 +142,7 @@ def main():
             if key in seen_glyph:
                 continue
             seen_glyph.add(key)
-            glyphs.append((x, y, sc, fill, d))
+            glyphs.append((x, y, sc, fill, d, sp["size"] * S))
             n_char += 1
 
     # 改 SVG：删含 CJK 的 <text>，尾部插入 path
@@ -156,11 +158,35 @@ def main():
     paths = "".join(
         '<path d="%s" transform="translate(%.2f %.2f) scale(%.6f -%.6f)" '
         'fill="%s"/>\n' % (d, x, y, sc, sc, fill)
-        for x, y, sc, fill, d in glyphs)
+        for x, y, sc, fill, d, _em in glyphs)
     svg = svg.replace("</svg>", paths + "</svg>")
+    # --drop-images：删掉与所画 CJK 字形相交的内嵌页图裁片（extractor 对不可解析
+    # CJK 的兜底是整块 <image> 页图裁片——发虚且白底会盖断矢量线；换成本脚本
+    # 的字形 path 后这些裁片就该删掉，露出下面的完整矢量内容）
+    n_img = 0
+    if a.drop_images and glyphs:
+        def img_drop(m):
+            nonlocal n_img
+            tag = m.group(0)
+            xm = re.search(r'x="([\d.\-]+)"', tag)
+            ym = re.search(r'y="([\d.\-]+)"', tag)
+            wm = re.search(r'width="([\d.\-]+)"', tag)
+            hm = re.search(r'height="([\d.\-]+)"', tag)
+            if not (xm and ym and wm and hm):
+                return tag
+            ix, iy = float(xm.group(1)), float(ym.group(1))
+            iw, ih = float(wm.group(1)), float(hm.group(1))
+            pad = 8.0
+            for gx, gy, _sc, _fill, _d, em in glyphs:
+                if (gx - 0.1 * em - pad < ix + iw and ix < gx + 1.1 * em + pad and
+                        gy - 0.9 * em - pad < iy + ih and iy < gy + 0.2 * em + pad):
+                    n_img += 1
+                    return ''
+            return tag
+        svg = re.sub(r'<image[^>]*/>', img_drop, svg)
     svg_path.write_text(svg, encoding="utf-8")
-    print("%s: 删 %d 个 CJK text，画 %d 个字形 path（%d span）"
-          % (svg_path, n_del, n_char, n_span))
+    print("%s: 删 %d 个 CJK text，画 %d 个字形 path（%d span），删 %d 个内嵌裁片"
+          % (svg_path, n_del, n_char, n_span, n_img))
 
 
 if __name__ == "__main__":
