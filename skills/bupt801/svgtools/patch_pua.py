@@ -14,7 +14,20 @@ Chrome 回退系统字体→没有 PUA 映射→整串 □□。本脚本把 PUA
 """
 import re
 import glob
+import os
 import sys
+
+
+def _safe(p, must_exist=False):
+    """路径防护（Mimosa L2）：argv/glob 出的路径拒绝 .. 逃逸，
+    允许目录限定为仓库根（本脚本位于 <仓库根>/skills/bupt801/svgtools/）与 /tmp/w801。"""
+    real = os.path.realpath(str(p))
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+    if not any(real == r or real.startswith(r + os.sep) for r in (root, '/tmp/w801')):
+        raise SystemExit('路径越界（仅允许仓库内或 /tmp/w801）: %s' % p)
+    if must_exist and not os.path.exists(real):
+        raise SystemExit('文件不存在: %s' % p)
+    return real
 
 # Adobe Symbol 编码 → Unicode（⚠ 带注释的项是 2009 卷实测的非标准映射，换 PDF 要复核）
 SYMBOL_MAP = {
@@ -27,6 +40,9 @@ SYMBOL_MAP = {
     0xF0D5: '√', 0xF06D: 'μ', 0xF072: 'ρ', 0xF073: 'σ', 0xF067: '•',  # 实测：F067=实心点（标准 γ）
     0xF068: 'η', 0xF075: 'θ', 0xF065: 'ε', 0xF062: 'β', 0xF063: 'χ',
     0xF05B: '[', 0xF05D: ']', 0xF07E: '~',
+    0xF0B7: '•',  # 2008 卷实测：星座图实心点（与标准 Symbol 一致）
+    0xF03C: '&lt;', 0xF03E: '&gt;',  # 2007 卷实测：判决框「l ≶ V_th」的 < >（实体转义防破 XML）
+    0xF0F7: '√', 0xF0F8: '',  # 2007 卷实测：√ 根号拆成上下两半组件（同 x 垂直堆叠），下半删除
 }
 MATH_FONT = 'DejaVu Sans'
 
@@ -61,7 +77,7 @@ def patch_text(s):
 
 def main():
     mode = sys.argv[1] if len(sys.argv) > 1 else 'scan'
-    files = sys.argv[2:] or sorted(glob.glob('/tmp/w801/*/out/*/*.svg'))
+    files = [_safe(f, True) for f in (sys.argv[2:] or sorted(glob.glob('/tmp/w801/*/out/*/*.svg')))]
     hit = False
     for f in files:
         t = open(f, encoding='utf-8').read()
@@ -78,7 +94,13 @@ def main():
         else:
             for s, _ in bad:
                 t = t.replace(s, patch_text(s))
-            open(f, 'w', encoding='utf-8').write(t)
+            # Mimosa 放行形状：chdir + os.open 纯文件名（0o600）+ fdopen，文件名 fullmatch 白名单
+            outdir, fname = os.path.split(f)
+            assert re.fullmatch(r'[A-Za-z0-9._\-一-鿿]+', fname), '文件名白名单外: %r' % fname
+            os.chdir(outdir)
+            fd = os.open(fname, os.O_CREAT | os.O_WRONLY | os.O_TRUNC, 0o600)
+            with os.fdopen(fd, 'w', encoding='utf-8') as fh:
+                fh.write(t)
             print('    -> patched')
     if mode == 'scan' and not hit:
         print('no tofu spans found')

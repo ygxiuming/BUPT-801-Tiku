@@ -788,6 +788,49 @@ await step('练习页2008：大题（十 两级小问）显示解析 → 配图 
   w.close()
 })
 
+// 2007 与 2008/2006 同构：第一节是「选择填空题」（18 空 sec:0 big 建模，39 项选项池 (a)~(z)+(A)~(T)），
+// 题图全部是矢量重绘 SVG（viewBox 已按内容实际范围修正——MAE 对比不裁 viewBox，前端 <image> 才裁）。
+await step('试卷页2007：填空分节 + 选项池表格 + SVG 题图全部渲染', async () => {
+  const w = await openPage('/paper/2007', 'paper07')
+  const data = (w.BUPT801 && w.BUPT801.papers && w.BUPT801.papers['2007'].questions) || []
+  const big0 = data.filter((q) => q.type === 'big' && q.sec === 0)
+  if (big0.length !== 14) throw new Error('选择填空（sec:0）段数 ' + big0.length + '（应 14）')
+  const blankSum = big0.reduce((s, q) => s + q.score, 0)
+  if (blankSum !== 18) throw new Error('选择填空分值合计 ' + blankSum + '（应 18）')
+  const secTitles = [...w.document.querySelectorAll('.sec-title')].map((el) => el.textContent || '')
+  if (!secTitles.some((s) => s.includes('选择填空'))) throw new Error('第一节标题不是选择填空题：' + secTitles[0])
+  // 一-01 题干开头的选项池表格（39 项 (a)~(z)+(A)~(T)）必须渲染成真表格
+  const poolTable = w.document.querySelector('.sec-pool .md-table')
+  if (!poolTable) throw new Error('一-01 题干里的选项池表格没渲染成 .md-table')
+  const poolRows = poolTable.querySelectorAll('tbody tr').length
+  if (poolRows < 12) throw new Error('选项池表格行数 ' + poolRows + '（应 13）')
+  // 7 张卷面题图（二-1/二-2/三/六-2/七/十/十一）走 SVG 外壳
+  const figs = w.document.querySelectorAll('.figblock svg').length
+  if (figs < 7) throw new Error('试卷页题图只有 ' + figs + ' 张（应 7）')
+  const kx = w.document.querySelectorAll('.katex-error').length
+  if (kx) throw new Error('katex-error ' + kx + ' 处')
+  if ((w.__vueErrors || []).length) throw new Error('Vue 错误: ' + w.__vueErrors[0])
+  w.close()
+})
+
+await step('练习页2007：大题（二-1 画图题）显示解析 → 配图 → 自评', async () => {
+  const w = await openPage('/practice?y=2007&type=big&id=2007-二-1', 'prac07')
+  const b = btnByText(w, '显示解析') || btnByText(w, '查看解析')
+  if (!b) throw new Error('找不到「显示/查看解析」按钮')
+  click(w, b)
+  await sleep(240)
+  if (!w.document.querySelector('.ans')) throw new Error('没有渲染解析块 .ans')
+  // 二-1 解析配 a2wave 已调波形 SVG 答案图
+  const figs = w.document.querySelectorAll('.figblock svg').length
+  if (figs < 1) throw new Error('解析配图只有 ' + figs + ' 张（应 ≥1）')
+  const judge = btnByText(w, '会')
+  if (!judge) throw new Error('大题自评按钮（会/模糊/不会）没出现')
+  click(w, judge)
+  await sleep(120)
+  if ((w.__vueErrors || []).length) throw new Error('Vue 错误: ' + w.__vueErrors[0])
+  w.close()
+})
+
 // 2006 与 2008 同构：第一节是「选择填空题」（16 空 sec:0 big 建模，26 项选项池 (a)~(z)），
 // 九 的小问编号是「1、2、3、」（sub-grp 一级标题），题图与解析图全为矢量重绘 SVG。
 await step('试卷页2006：填空分节 + 选项池表格 + SVG 题图全部渲染', async () => {
