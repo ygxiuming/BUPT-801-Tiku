@@ -187,7 +187,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
   height: var(--topbar-h);
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 14px;
 }
 .brand { display: flex; align-items: center; gap: 11px; font-weight: 800; font-size: 16.5px; color: var(--ink); letter-spacing: -.2px; flex: none; }
 .brand:hover { color: var(--ink); }
@@ -214,13 +214,17 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
   flex: 1;
   min-width: 0;
   justify-content: center;
+  /* 7 个入口（知识图谱加入后）在 1201~1500px 单行区会溢出：
+     纯 center + overflow 滚动会把左右两端同时裁掉且左侧滚不回来，
+     safe center 在放不下时自动退成起点对齐（老浏览器忽略此行，退回 center）。 */
+  justify-content: safe center;
   overflow-x: auto;
   scrollbar-width: none;
 }
 .topnav::-webkit-scrollbar { display: none; }
 .topnav a {
   display: inline-flex; align-items: center; gap: 6px;
-  padding: 7px 15px;
+  padding: 7px 11px;
   border-radius: 999px;
   color: var(--muted);
   font-size: 14px;
@@ -265,17 +269,19 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand); }
 .icon-btn:hover { color: var(--brand-ink); border-color: var(--brand-line); background: var(--brand-soft); }
 .icon-btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 
-/* GitHub 求 Star：顶栏固定入口，深色底让它在工具按钮里一眼可见 */
+/* GitHub 求 Star：顶栏固定入口，深色底让它在工具按钮里一眼可见。
+   知识图谱加入后导航 7 项占满 maxw 单行，「求 Star」文字长期收起只留
+   星标按钮（title 提示仍在），否则右簇挤不进 1264px 顶栏。 */
 .gh-star {
-  display: inline-flex; align-items: center; gap: 7px;
-  height: 34px; padding: 0 13px;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 34px; height: 34px; padding: 0;
   border-radius: 10px;
   background: #1f2430; color: #fff;
-  font-size: 12.8px; font-weight: 700;
   white-space: nowrap;
   border: 1px solid rgba(255, 255, 255, .08);
   transition: .16s var(--ease);
 }
+.gh-star-text { display: none; }
 .gh-star:hover { color: #fff; background: #0f1320; transform: translateY(-1px); box-shadow: 0 7px 18px -9px rgba(15, 19, 32, .85); }
 .gh-star .ico { color: #ffd166; fill: currentColor; fill-opacity: .3; }
 html[data-theme="dark"] .gh-star { background: #eef2fb; color: #121829; border-color: transparent; }
@@ -846,8 +852,11 @@ html[data-theme="dark"] .paper-sheet { box-shadow: var(--shadow-2); }
    不会缩到题号后面去 —— 这是「README 式」和「正式卷面」的分界。 */
 .qline.qn { padding-left: 2.1em; text-indent: -2.1em; }
 .qline.qn::before { content: none; }
+/* 题号不能用 inline-block：行上的负 text-indent 会触发 Chromium 不绘制其内容的
+   bug——布局占位、命中测试都正常，就是看不见（2026 起所有选择题题号因此隐身）。
+   改 inline 后正常绘制；行首由悬挂缩进统一对齐，min-width 也不再需要。 */
 .qline.qn .qnr {
-  display: inline-block; min-width: 1.5em; margin-right: .35em;
+  margin-right: .35em;
   font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums;
 }
 .qline.qn .qblk {
@@ -856,6 +865,27 @@ html[data-theme="dark"] .paper-sheet { box-shadow: var(--shadow-2); }
   background: rgba(127, 157, 255, .12); border: 1px solid var(--brand-line);
 }
 .bigq .qnum .pts { font-weight: 400; font-size: 14.5px; color: var(--muted); }
+/* ---------- 小题号 big 题（2009~2014 的一-xx / 二-xx）----------
+   旧版渲染成「一-01．（1分）#」块级标题 + 大间距，是内部编号风格，不像正式卷面；
+   现按原卷小题号「1．（2分）」行内悬挂缩进紧凑排版，组前加「第二题（共 10 小题…）」。 */
+.qgroup-head {
+  font-weight: 700; font-size: 16.5px; margin: 26px 0 12px;
+  scroll-margin-top: 160px;
+}
+.bigq.subq { margin: 16px 0 8px; }
+.bigq.subq .qline.qn { margin: 0; text-align: justify; }
+.qline.qn .pts { font-weight: 400; font-size: 13.5px; color: var(--muted); margin-right: .4em; }
+/* 2009/2010 第一节的「共用选项池」（说明+表格）：从 一-01 题干抬到节首当大题说明——
+   不编号、不算小题 1；只看解析模式下随题面一起隐藏 */
+.sec-pool { margin: 4px 0 10px; }
+/* 大题解析块里的题号标：默认藏（题+解析/只看题模式下题号就在解析上方），
+   只看解析时点亮——题干全藏后连续的解析块要能读出「这是第几题」 */
+.ans-qref {
+  display: none; margin-right: 10px; padding: 1px 8px;
+  border-radius: 5px; font-size: 12px; font-weight: 700;
+  color: var(--brand-ink); background: var(--brand-soft);
+}
+.paper-sheet.only-a .ans-qref { display: inline-block; }
 .opt-cap { margin: 8px 0 0 2.1em; font-size: 12.5px; font-weight: 700; color: var(--muted); letter-spacing: .5px; }
 
 /* 大题小问：一行一问，悬挂缩进 + 编号加粗。
@@ -1250,17 +1280,27 @@ html[data-theme="dark"] .paper-sheet { box-shadow: var(--shadow-2); }
 /* ---------- 13. 响应式 ---------- */
 /* 平板及以下：顶栏拆两行（品牌/操作 + 整行导航），避免导航被挤到只剩半截。
    1024/820 这种宽度下 6 个导航项放得下，所以整行展示；手机段再改 3×2 网格。 */
-@media (max-width: 1080px) {
+/* 顶栏两行化断点 1280px（原 1080）：知识图谱加入后 7 个入口在 1281px 以下的
+   单行（maxw 1264）里放不下，改成像窄屏一样让导航独占一行。 */
+@media (max-width: 1280px) {
   :root { --topbar-h: 106px; }
   .topbar-inner { height: auto; flex-wrap: wrap; padding: 8px 22px 10px; gap: 8px 16px; }
   .topnav { order: 3; flex: 1 1 100%; margin: 0 -4px; }
   .topbar-right { margin-left: auto; }
   .paper-toolbar, .toolrow, .exambar { top: calc(var(--topbar-h) + 8px); }
+  .section-head { scroll-margin-top: calc(var(--topbar-h) + 20px); }
+}
+
+@media (max-width: 1080px) {
   .side { position: static; max-height: none; overflow: visible; }
   /* minmax(0,1fr)：1fr 的最小尺寸是 auto，长公式/宽表格会把卷面撑出屏幕 */
   .paper-layout { grid-template-columns: minmax(0, 1fr); }
   .toc { display: none; }
-  .section-head { scroll-margin-top: calc(var(--topbar-h) + 20px); }
+}
+
+/* 1201~1280px 仍是单行顶栏：⌘K 提示收起，给 7 个导航项腾位 */
+@media (max-width: 1280px) {
+  .search-btn .kbd-hint { display: none; }
 }
 
 @media (max-width: 860px) {
@@ -1272,13 +1312,11 @@ html[data-theme="dark"] .paper-sheet { box-shadow: var(--shadow-2); }
 @media (max-width: 760px) {
   :root { --topbar-h: 146px; }
   .topbar-inner { padding: 8px 14px 10px; gap: 8px 12px; }
-  /* 6 个入口固定 3×2，全部可见；横向滚动在手机上很难发现，还会切掉最后一项 */
-  .topnav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-radius: 18px; overflow: visible; }
+  /* 7 个入口固定 4×2（4+3），全部可见；横向滚动在手机上很难发现，还会切掉最后一项 */
+  .topnav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-radius: 18px; overflow: visible; }
   .topnav a { justify-content: center; padding: 7px 6px; }
   .brand .brand-text small { display: none; }
   .count-pill { display: none; }
-  .gh-star { width: 34px; padding: 0; justify-content: center; }
-  .gh-star-text { display: none; }
   .star-banner { flex-wrap: wrap; padding: 14px; }
   .sb-text { flex: 1 1 180px; }
   .sb-cta { width: 100%; justify-content: center; }
@@ -1346,6 +1384,10 @@ html[data-theme="dark"] .paper-sheet { box-shadow: var(--shadow-2); }
   .hero-sub { font-size: 13.5px; }
   .sheet { grid-template-columns: repeat(6, 1fr); }
   .sheet.compact { grid-template-columns: repeat(7, 1fr); }
+}
+/* ≤420px 四列每格放不下 4 字导航项，回退 3 列（7 项 = 3+3+1） */
+@media (max-width: 420px) {
+  .topnav { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 /* ---------- 14. 搜索 / 复习 / 分析 / 笔记 / 编辑器 ---------- */
@@ -1549,12 +1591,14 @@ mark { background: color-mix(in srgb, var(--warn) 34%, transparent); color: inhe
 .file-btn { position: relative; overflow: hidden; }
 .file-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 
-/* 试卷：三档显示模式 + 长卷虚拟化 */
-.qanchor { color: var(--faint); font-size: 12px; margin-left: 8px; }
-.qanchor:hover { color: var(--brand); }
+/* 试卷：三档显示模式 + 长卷虚拟化（大题锚点 # 已移除，深链直接用 .bigq 上的 id） */
 .paper-sheet.only-q .ans { display: none; }
+/* 只看解析：题面全藏。选项表小标（「（1）（2）共用选项」）与节首选项池也要跟着藏，
+   否则表格没了、小标孤零零悬在解析之间 */
 .paper-sheet.only-a .qline,
 .paper-sheet.only-a .opt-table,
+.paper-sheet.only-a .opt-cap,
+.paper-sheet.only-a .sec-pool,
 .paper-sheet.only-a .bigq > .stem,
 .paper-sheet.only-a .bigq > .subs,
 .paper-sheet.only-a .sec-intro { display: none; }
@@ -1603,4 +1647,48 @@ mark { background: color-mix(in srgb, var(--warn) 34%, transparent); color: inhe
     transition-duration: .001ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* ============ 知识图谱页（GraphView）============ */
+.kg-layout { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 14px; align-items: start; }
+.kg-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 10px 8px 4px; }
+.kg-colhead { font-size: 12px; font-weight: 700; fill: var(--muted); letter-spacing: .5px; }
+.kg-rect { cursor: pointer; transition: fill var(--ease), stroke var(--ease); }
+.kg-node.sel .kg-rect { filter: drop-shadow(0 0 0 1px var(--brand)); }
+.kg-label { font-size: 11.5px; fill: var(--ink); pointer-events: none; }
+.kg-count { font-size: 10.5px; fill: var(--muted); font-weight: 600; pointer-events: none; }
+.kg-edge { fill: none; pointer-events: none; transition: opacity var(--ease), stroke var(--ease); }
+.kg-edge.prereq { stroke: var(--brand-line); stroke-width: 1.4; }
+.kg-edge.related { stroke: var(--line); stroke-width: 1.1; stroke-dasharray: 4 3; }
+.kg-edge.dim { opacity: .22; }
+.kg-edge.hot { stroke: var(--brand); stroke-width: 2; }
+.kg-side { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 14px; min-height: 200px; }
+.kg-detail-head b { font-size: 15px; display: block; }
+.kg-sub { color: var(--muted); font-size: 12px; }
+.kg-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.kg-chips .chip { font-size: 11.5px; padding: 3px 9px; }
+.kg-ok { background: var(--ok-soft); color: var(--ok-ink); border-color: var(--ok-line); }
+.kg-fuzzy { background: var(--warn-soft); color: var(--warn-ink); border-color: var(--warn-line); }
+.kg-bad { background: var(--bad-soft); color: var(--bad-ink); border-color: var(--bad-line); }
+.kg-years { color: var(--muted); font-size: 12px; margin-top: 8px; }
+.kg-block { margin-top: 14px; }
+.kg-block > b { font-size: 12px; color: var(--muted); display: block; margin-bottom: 6px; letter-spacing: .3px; }
+.kg-link {
+  display: flex; align-items: center; gap: 7px; width: 100%; text-align: left;
+  background: none; border: 0; border-top: 1px solid var(--line);
+  padding: 6px 2px; font-size: 13px; color: var(--ink); cursor: pointer;
+}
+.kg-link:hover { color: var(--brand-ink); }
+.kg-link.trans { color: var(--muted); font-size: 12.5px; }
+.kg-link em { margin-left: auto; font-style: normal; font-size: 11px; color: var(--muted); }
+.kg-dot { width: 9px; height: 9px; border-radius: 50%; border: 1px solid var(--line); flex: 0 0 auto; }
+.kg-actions { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+.kg-close { margin-top: 12px; background: none; border: 0; color: var(--muted); font-size: 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; padding: 0; }
+.kg-close:hover { color: var(--ink); }
+.kg-weak > b { font-size: 14px; display: block; }
+.kg-hint { display: block; color: var(--muted); font-size: 12px; margin: 6px 0 4px; line-height: 1.5; }
+.kg-path .chip { display: inline-flex; align-items: center; gap: 6px; }
+@media (max-width: 980px) {
+  .kg-layout { grid-template-columns: 1fr; }
+  .kg-side { order: -1; }
 }

@@ -96,13 +96,54 @@ function bigSol(year, q) {
     `</div>`
 }
 
+// 大题小题号「一-01」「三-1」→ { prefix, n }；与前端 data.js subNumOf 同口径
+function subNumOf(num) {
+  const m = String(num == null ? '' : num).match(/^([一二三四五六七八九十]+)-0*([0-9]+)\s*$/)
+  return m ? { prefix: m[1], n: Number(m[2]) } : null
+}
+
+// 大题渲染：小题号题（2009~2014 一-xx/二-xx）按原卷小题号「1．（2分）」行内悬挂缩进；
+// 普通大题「第二题（20分）」。与 PaperView 的 bigqOf 同口径。
+function bigqHtml(year, q, n, stemStr) {
+  const stem = stemStr || boldBlanks(q.stem)
+  const head = n != null
+    ? `<div class="qline qn"><span class="qnr">${n}．</span>（${q.score}分）${stem}</div>`
+    : `<div class="qnum">第${q.num}题（${q.score}分）</div><div class="stem">${stem}</div>`
+  return `<div class="bigq${n != null ? ' subq' : ''}">${head}` +
+    (q.fig ? `<figure class="figblock">${figSvg(year, q.fig)}</figure>` : '') +
+    (q.subs && q.subs.length ? `<div class="subs">${q.subs.map((s) => `<div>${boldBlanks(s)}</div>`).join('')}</div>` : '') +
+    bigSol(year, q) + `</div>`
+}
+
+// 2009/2010 把全节共用的「选项池说明+表格」拼在 一-01 题干开头——卷面上它是大题说明，
+// 不属于小题 1。在原始题干行上切分：首个 markdown 表格段之前的说明行 + 表格抬到节首，
+// 小题 1 只取表格之后的正文。护栏：表格前后都要有文字、说明段里不许有空号（（1））。
+function splitPoolStem(q) {
+  const lines = String(q.stem || '').split('\n')
+  let tStart = -1
+  for (let i = 0; i < lines.length - 1; i++) {
+    if (/^\s*\|/.test(lines[i]) && /^\s*\|[\s:|-]+\|?\s*$/.test(lines[i + 1])) { tStart = i; break }
+  }
+  if (tStart < 0) return null
+  let tEnd = tStart + 1
+  while (tEnd + 1 < lines.length && /^\s*\|/.test(lines[tEnd + 1])) tEnd++
+  const before = lines.slice(0, tStart).join('\n').trim()
+  const after = lines.slice(tEnd + 1).join('\n').trim()
+  if (!before || !after) return null
+  if (/（\s*\d+\s*）/.test(before)) return null
+  return { shared: lines.slice(0, tEnd + 1).join('\n'), rest: after }
+}
+
 function buildBody(year, withAnswers) {
   const p = B.papers[String(year)]
   let html = ''
   const c0 = p.sections[0]
-  html += `<div class="sec-title">一、${c0.name}（每空${c0.perBlank || 1}分，共${c0.score}分）</div>`
-  html += `<div class="sec-intro">${M(c0.intro)}</div>`
-  const choice = p.questions.filter((q) => q.type === 'choice')
+  const choice0 = p.questions.filter((q) => q.type === 'choice')
+  // 单节卷面（1997：全卷大题）第一节不出现「每空」
+  const soloBig = p.sections.length === 1 && !choice0.length && !p.questions.some((q) => q.type === 'big' && q.sec === 0)
+  html += `<div class="sec-title">一、${c0.name}（${soloBig ? `共${c0.score}分` : `每空${c0.perBlank || 1}分，共${c0.score}分`}）</div>`
+  if (c0.intro) html += `<div class="sec-intro">${M(c0.intro)}</div>`
+  const choice = choice0
   let i = 0
   while (i < choice.length) {
     const q = choice[i]
@@ -126,24 +167,48 @@ function buildBody(year, withAnswers) {
   const bigAll = p.questions.filter((q) => q.type === 'big')
   const big0 = bigAll.filter((q) => q.sec === 0)
   const big = bigAll.filter((q) => q.sec !== 0)
-  big0.forEach((q) => {
-    html += `<div class="bigq"><div class="qnum">${q.num}．（${q.score}分）</div>` +
-      `<div class="stem">${boldBlanks(q.stem)}</div>`
-    if (q.fig) html += `<figure class="figblock">${figSvg(year, q.fig)}</figure>`
-    if (q.subs && q.subs.length) html += `<div class="subs">${q.subs.map((s) => `<div>${boldBlanks(s)}</div>`).join('')}</div>`
-    html += bigSol(year, q) + `</div>`
-  })
+  // 一-01 若拼着「共用选项池」说明+表格，抬到节首（不编号），小题 1 只取表格之后的正文
+  let poolHoisted = false
+  if (big0.length) {
+    const sn0 = subNumOf(big0[0].num)
+    if (sn0) {
+      const pool = splitPoolStem(big0[0])
+      if (pool) {
+        html += `<div class="sec-pool">${boldBlanks(pool.shared)}</div>`
+        html += bigqHtml(year, big0[0], sn0.n, boldBlanks(pool.rest))
+        poolHoisted = true
+      }
+    }
+  }
+  if (!poolHoisted) {
+    big0.forEach((q) => { const sn = subNumOf(q.num); html += bigqHtml(year, q, sn ? sn.n : null) })
+  } else {
+    big0.slice(1).forEach((q) => { const sn = subNumOf(q.num); html += bigqHtml(year, q, sn ? sn.n : null) })
+  }
   const s1 = p.sections[1]
-  // 大题分值不一定均匀（如2026第二题20分、其余15分），标题只报总分，明细交给 sections.intro
-  html += `<div class="sec-title">二、${s1.name}（共${s1.score}分）</div>`
-  if (s1.intro) html += `<div class="sec-intro">${M(s1.intro)}</div>`
-  // 题号用数据里的 q.num（2011 填空是 一-01、判断是 二-01，HAN 序号会整体错位）
+  // 单节卷面（1997：全卷大题）没有第二节，大题直接跟在第一节标题之下
+  if (s1) {
+    // 大题分值不一定均匀（如2026第二题20分、其余15分），标题只报总分，明细交给 sections.intro
+    html += `<div class="sec-title">二、${s1.name}（共${s1.score}分）</div>`
+    if (s1.intro) html += `<div class="sec-intro">${M(s1.intro)}</div>`
+  }
+  // 第二节大题按「连续同前缀小题」归组（判断题 二-01…二-10）：组前渲染
+  // 「第二题（共 N 小题，每小题 X 分，共 Y 分）」组标题；普通大题（二、三…）单条成组
+  const runs = []
   big.forEach((q) => {
-    html += `<div class="bigq"><div class="qnum">${q.num}．（${q.score}分）</div>` +
-      `<div class="stem">${boldBlanks(q.stem)}</div>`
-    if (q.fig) html += `<figure class="figblock">${figSvg(year, q.fig)}</figure>`
-    if (q.subs && q.subs.length) html += `<div class="subs">${q.subs.map((s) => `<div>${boldBlanks(s)}</div>`).join('')}</div>`
-    html += bigSol(year, q) + `</div>`
+    const sn = subNumOf(q.num)
+    const last = runs[runs.length - 1]
+    if (sn && last && last.prefix === sn.prefix) last.items.push({ q, n: sn.n })
+    else runs.push(sn ? { prefix: sn.prefix, items: [{ q, n: sn.n }] } : { prefix: null, items: [{ q, n: null }] })
+  })
+  runs.forEach((run) => {
+    if (run.prefix && run.items.length >= 2) {
+      const total = run.items.reduce((s, it) => s + (it.q.score || 0), 0)
+      const scores = [...new Set(run.items.map((it) => it.q.score))]
+      const per = scores.length === 1 ? `，每小题 ${scores[0]} 分` : ''
+      html += `<div class="qgroup-head">第${run.prefix}题（共 ${run.items.length} 小题${per}，共 ${total} 分）</div>`
+    }
+    run.items.forEach((it) => { html += bigqHtml(year, it.q, it.n) })
   })
   return html
 }

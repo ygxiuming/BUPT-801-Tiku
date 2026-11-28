@@ -5,6 +5,7 @@ import PracticeView from './views/PracticeView.vue'
 import ReviewView from './views/ReviewView.vue'
 import ExamView from './views/ExamView.vue'
 import StatsView from './views/StatsView.vue'
+import GraphView from './views/GraphView.vue'
 import FiguresView from './views/FiguresView.vue'
 import EditorView from './views/EditorView.vue'
 
@@ -15,6 +16,7 @@ const routes = [
   { path: '/review', component: ReviewView, meta: { title: '间隔复习' } },
   { path: '/exam', component: ExamView, meta: { title: '模拟测试' } },
   { path: '/stats', component: StatsView, meta: { title: '做题统计' } },
+  { path: '/graph', component: GraphView, meta: { title: '知识图谱' } },
   { path: '/figures', component: FiguresView, meta: { title: '图库' } },
   { path: '/editor', component: EditorView, meta: { title: '录入编辑器' } },
   { path: '/:pathMatch(.*)*', redirect: '/' }

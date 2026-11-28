@@ -101,6 +101,7 @@ export default {
         { to: '/review', name: '间隔复习', ico: 'refresh' },
         { to: '/exam', name: '模拟测试', ico: 'timer' },
         { to: '/stats', name: '做题统计', ico: 'chart' },
+        { to: '/graph', name: '知识图谱', ico: 'graph' },
         { to: '/figures', name: '图库', ico: 'image' }
       ]
     },

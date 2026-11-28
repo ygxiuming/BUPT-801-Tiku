@@ -118,11 +118,16 @@
 
           <div class="fgroup">
             <label for="pf-ch">章节 / 知识点</label>
+            <div class="chips" v-if="fPointPairs.size" style="margin-bottom:8px">
+              <span class="chip on" v-for="p in kpsChips" :key="p.key" @click="removeKp(p.key)" :title="'移除 ' + p.label">
+                {{ p.label }}<Icon name="x" :size="12" />
+              </span>
+            </div>
             <select id="pf-ch" v-model="fChapter" @change="fPointPair = ''; rebuild()">
               <option value="">全部章节</option>
               <option v-for="c in chapters" :key="c.id" :value="c.id">{{ c.name }}</option>
             </select>
-            <select id="pf-pt" v-model="fPointPair" @change="rebuild()" aria-label="按知识点筛选">
+            <select id="pf-pt" v-model="fPointPair" @change="onPointSelect" aria-label="按知识点筛选">
               <option value="">全部知识点</option>
               <template v-for="c in pointChapters" :key="c.id">
                 <option v-for="pn in c.points" :key="c.id + '|' + pn" :value="c.id + '|' + pn">
@@ -209,7 +214,10 @@ export default {
       (qs.get('wrong') === '1' ? 'wrong' : qs.get('star') === '1' ? 'star' : qs.get('note') === '1' ? 'note' : 'all')
     return {
       fYears, fType: qs.get('type') || 'all', fChapter: qs.get('ch') || '',
-      fPointPair: qs.get('pt') || '', fTags: new Set(), fScope: scope,
+      fPointPair: qs.get('pt') || '',
+      // 图谱「先补先修」带来的多知识点筛选：?kps=<chId|point,chId|point>（与下拉单点互斥）
+      fPointPairs: new Set((qs.get('kps') || '').split(',').filter((s) => s.includes('|'))),
+      fTags: new Set(), fScope: scope,
       shuffleOn: false, queue: [], pos: 0, hideExp: false, drawer: false,
       deepId: qs.get('id') || '',
       tagQuery: '', tagMore: false,
@@ -225,6 +233,15 @@ export default {
     yearList() { return Object.keys(papers()).sort().reverse() },
     chapters() { return chapters() },
     pointChapters() { return chapters().filter((c) => !this.fChapter || c.id === this.fChapter) },
+    kpsChips() {
+      const out = []
+      this.fPointPairs.forEach((key) => {
+        const [chId, point] = key.split('|')
+        const ch = (chapters() || []).find((c) => c.id === chId)
+        out.push({ key, label: (ch ? ch.name : chId) + ' · ' + point })
+      })
+      return out
+    },
     tagAll() {
       const m = {}
       allQuestions().forEach((it) => (it.q.tags || []).forEach((t) => { m[t] = (m[t] || 0) + 1 }))
@@ -275,6 +292,17 @@ export default {
     levelLabel,
     toggleYear(y) { this.fYears.has(y) ? this.fYears.delete(y) : this.fYears.add(y); this.rebuild() },
     toggleTag(t) { this.fTags.has(t) ? this.fTags.delete(t) : this.fTags.add(t); this.rebuild() },
+    // 图谱多点筛选：单点下拉与 kps 互斥——点了下拉就清掉整套 kps
+    onPointSelect() { if (this.fPointPair) this.fPointPairs.clear(); this.rebuild() },
+    removeKp(key) {
+      this.fPointPairs.delete(key)
+      // query 跟当前集合全量同步（部分移除也要更新，否则刷新会复活已移除的点）
+      const q = Object.assign({}, this.$route.query)
+      if (this.fPointPairs.size) q.kps = [...this.fPointPairs].join(',')
+      else delete q.kps
+      this.$router.replace({ query: q }).catch(() => {})
+      this.rebuild()
+    },
     matched() {
       return allQuestions().filter((it) => {
         const q = it.q
@@ -282,6 +310,7 @@ export default {
         if (this.fType !== 'all' && q.type !== this.fType) return false
         if (this.fChapter && q.chapter !== this.fChapter) return false
         if (this.fPointPair && (q.chapter + '|' + q.point) !== this.fPointPair) return false
+        if (this.fPointPairs.size && !this.fPointPairs.has(q.chapter + '|' + q.point)) return false
         if (this.fTags.size && !(q.tags || []).some((t) => this.fTags.has(t))) return false
         const r = rec[q.id]
         if (this.fScope === 'new' && touched(q.id)) return false

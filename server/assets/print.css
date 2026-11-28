@@ -26,6 +26,15 @@ body { font-family: "Songti SC", "Noto Serif CJK SC", "SimSun", serif; font-size
 .bigq .stem { margin: 5px 0; text-align: justify; page-break-after: avoid; }
 .bigq .subs { margin: 3px 0 3px 1.6em; }
 .bigq .subs div { margin: 2px 0; }
+/* 小题号 big 题（2009~2014 一-xx/二-xx）：卷面「1．（2分）」行内悬挂缩进，紧凑排版，
+   组前渲染「第二题（共 N 小题…）」组标题——与试卷页 PaperView 同口径。
+   .qnr 必须是 inline：负 text-indent 行里放 inline-block 时 Chromium 占位不绘制。 */
+.bigq.subq { margin: 12px 0 6px; }
+.qline.qn { padding-left: 2.1em; text-indent: -2.1em; margin: 6px 0; }
+.qline.qn::before { content: none; }
+.qline.qn .qnr { margin-right: .35em; font-weight: 700; }
+.qgroup-head { font-weight: 700; font-size: 15.5px; margin: 18px 0 8px; page-break-after: avoid; }
+.sec-pool { margin: 4px 0 8px; }
 
 .figblock { text-align: center; margin: 10px auto; page-break-inside: avoid; }
 .figblock svg { max-width: 78%; max-height: 250px; height: auto; }

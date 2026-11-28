@@ -92,6 +92,8 @@ require('../data/questions/2004/answer.js');
 // module.paths.unshift(项目根) 后用裸说明符：require(变量)/路径字面量 .. 会被 Mimosa 拦。
 module.paths.unshift(path.dirname(__dirname));
 const katex = require('server/node_modules/katex/dist/katex.min.js');
+// 知识点关系图（module.paths 已指向项目根，裸说明符加载，同 katex 的合规写法）
+require('data/kpgraph.js');
 
 const B = global.window.BUPT801;
 const errors = [];
@@ -363,6 +365,65 @@ for (const year of Object.keys(B.papers).sort()) {
   Object.keys(figs).forEach((k) => { if (!usedFigs.has(k)) warns.push(`${year}: 图 ${k} 未被任何题目引用`); });
 }
 
+
+// ---------------- 知识点关系图校验（data/kpgraph.js） ----------------
+// 节点 = chapters.js 的知识点名（必须全库唯一，图谱按名字索引）；
+// prereq 有向禁成环（环会让「先补先修」推荐死循环），related 无向查重。
+(function () {
+  const g = B.kpGraph;
+  if (!g || !Array.isArray(g.prereq) || !Array.isArray(g.related)) {
+    errors.push('kpGraph: 缺少 data/kpgraph.js 或 prereq/related 数组');
+    return;
+  }
+  const owner = new Map(); // 点名 → 章id
+  chapters.forEach((c) => (c.points || []).forEach((p) => {
+    if (owner.has(p)) errors.push(`kpGraph: 知识点 "${p}" 在 ${owner.get(p)} 与 ${c.id} 重名，图谱无法定位`);
+    else owner.set(p, c.id);
+  }));
+  const badEdge = (pair, kind, idx) => {
+    if (!Array.isArray(pair) || pair.length !== 2 || pair.some((n) => typeof n !== 'string')) {
+      errors.push(`kpGraph: ${kind}[${idx}] 必须是 [点名, 点名] 二元组`);
+      return true;
+    }
+    if (pair[0] === pair[1]) { errors.push(`kpGraph: ${kind}[${idx}] 自环 "${pair[0]}"`); return true; }
+    let bad = false;
+    pair.forEach((n) => { if (!owner.has(n)) { errors.push(`kpGraph: ${kind}[${idx}] 端点 "${n}" 不在 chapters.js 任何章的 points 里`); bad = true; } });
+    return bad;
+  };
+  const pre = new Set();
+  g.prereq.forEach((pair, i) => {
+    if (badEdge(pair, 'prereq', i)) return;
+    const k = pair.join('→');
+    if (pre.has(k)) errors.push(`kpGraph: prereq 重复边 ${k}`);
+    pre.add(k);
+  });
+  const rel = new Set();
+  g.related.forEach((pair, i) => {
+    if (badEdge(pair, 'related', i)) return;
+    const k = pair.slice().sort().join('↔');
+    if (rel.has(k)) errors.push(`kpGraph: related 重复边 ${k}`);
+    if (pre.has(pair[0] + '→' + pair[1]) || pre.has(pair[1] + '→' + pair[0])) warns.push(`kpGraph: related 边 ${k} 与 prereq 重复`);
+    rel.add(k);
+  });
+  // 环检测：DFS 三色标记，0=在栈（灰），1=完成（黑）
+  const adj = new Map();
+  g.prereq.forEach(([a, b]) => { if (!adj.has(a)) adj.set(a, []); adj.get(a).push(b); });
+  const st = new Map();
+  let cyclic = false;
+  const dfs = (n, chain) => {
+    if (cyclic) return;
+    st.set(n, 0);
+    (adj.get(n) || []).forEach((m) => {
+      if (st.get(m) === 0) { cyclic = true; errors.push(`kpGraph: prereq 成环: ${chain.concat(m).join(' → ')}`); }
+      else if (!st.has(m)) dfs(m, chain.concat(m));
+    });
+    st.set(n, 1);
+  };
+  [...adj.keys()].forEach((n) => { if (!st.has(n)) dfs(n, [n]); });
+  const isolated = [...owner.keys()].filter((n) => !g.prereq.some((e) => e.includes(n)) && !g.related.some((e) => e.includes(n)));
+  console.log(`\nkpGraph: 节点 ${owner.size} · prereq ${g.prereq.length} · related ${g.related.length}`
+    + (isolated.length ? ` · 孤立点 ${isolated.length} 个（${isolated.slice(0, 5).join('、')}${isolated.length > 5 ? ' …' : ''}）` : ''));
+})();
 
 // ---------------- 数值抽查（答案正确性核心数值） ----------------
 function approx(a, b, eps) { return Math.abs(a - b) <= (eps || 1e-9); }

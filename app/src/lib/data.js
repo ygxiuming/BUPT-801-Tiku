@@ -181,6 +181,14 @@ export function normSubNo(s) {
   return String(s == null ? '' : s).replace(/^\s*[（(]\s*([0-9]+)\s*[)）]\s*/, (m, n) => '（' + n + '）')
 }
 
+// 大题小题号「一-01」「三-1」→ { prefix: '一', n: 1 }（n 是阿拉伯小题号）。
+// 2009~2014 的第一节选择填空题、第二节的判断题都按「一-xx / 二-xx」编号，
+// 卷面显示要的是「1．」而不是内部编号「一-01」；不带连字符的普通大题号返回 null。
+export function subNumOf(num) {
+  const m = String(num == null ? '' : num).match(/^([一二三四五六七八九十]+)-0*([0-9]+)\s*$/)
+  return m ? { prefix: m[1], n: Number(m[2]) } : null
+}
+
 export function subRow(s) {
   const t = String(s == null ? '' : s).trim()
   let m = /^[（(]\s*([0-9]+)\s*[)）]\s*/.exec(t)

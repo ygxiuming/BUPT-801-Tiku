@@ -44,6 +44,7 @@ function copyAll(srcDir, dstDir) {
   }
 }
 copyFileSync(join(proj, 'data', 'chapters.js'), join(pub, 'data', 'chapters.js'))
+copyFileSync(join(proj, 'data', 'kpgraph.js'), join(pub, 'data', 'kpgraph.js'))
 copyAll(join(proj, 'data', 'images'), join(pub, 'data', 'images'))
 copyAll(join(proj, 'data', 'questions'), join(pub, 'data', 'questions'))
 

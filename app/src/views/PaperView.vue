@@ -61,7 +61,7 @@
 
 <script>
 import Icon from '../components/Icon.vue'
-import { papers, escHtml, mdBlock, mdBlocks, numRange, subsHtml, normSubNo, stemHtml } from '../lib/data.js'
+import { papers, escHtml, mdBlock, mdBlocks, numRange, subsHtml, normSubNo, stemHtml, subNumOf } from '../lib/data.js'
 import { renderMath, figureSvg } from '../lib/render.js'
 import { APP_BASE } from '../router.js'
 
@@ -85,6 +85,21 @@ export default {
   computed: {
     p() { return papers()[this.year] || null },
     yearList() { return Object.keys(papers()).sort().reverse() },
+    // 第一节的填空小题（2009~2011 的 q.sec=0）与第二节大题分开取，目录和卷面共用
+    big0() { return this.p ? this.p.questions.filter((q) => q.type === 'big' && q.sec === 0) : [] },
+    big1() { return this.p ? this.p.questions.filter((q) => q.type === 'big' && q.sec !== 0) : [] },
+    // 第二节大题按「连续同前缀小题」归组：2011~2014 判断题 二-01…二-10 是一组，
+    // 2009 三-1/三-2 各自成组；普通大题号（二、三…）单条成组（prefix 为 null）。
+    bigRuns() {
+      const runs = []
+      this.big1.forEach((q) => {
+        const sn = subNumOf(q.num)
+        const last = runs[runs.length - 1]
+        if (sn && last && last.prefix === sn.prefix) last.items.push({ q, n: sn.n })
+        else runs.push(sn ? { prefix: sn.prefix, items: [{ q, n: sn.n }] } : { prefix: null, items: [{ q, n: null }] })
+      })
+      return runs
+    },
     sheetClass() {
       return {
         'hide-ans': !this.showAns,
@@ -97,16 +112,27 @@ export default {
       if (!p) return []
       const out = []
       const choice = p.questions.filter((q) => q.type === 'choice')
-      const big = p.questions.filter((q) => q.type === 'big')
-      // 2011 起第一节可能是真·填空题（无选项的 big 题，q.sec=0 归属第一节）；
-      // 没有这类题时（其余年份）行为与原来完全一致。
-      const big0 = big.filter((q) => q.sec === 0)
-      const big1 = big.filter((q) => q.sec !== 0)
-      out.push({ id: 'sec-choice', label: '一、' + p.sections[0].name, note: choice.length ? choice.length + ' 空' : big0.length + ' 题' })
-      out.push({ id: 'sec-big', label: '二、' + p.sections[1].name, note: big1.length + ' 题' })
-      // 大题序号直接用数据里的 q.num（中文数字），不再按数组下标推 —— 否则会整体错一位
-      big0.forEach((q) => out.push({ id: 'q-' + q.num, label: '第 ' + q.num + ' 题', note: q.score + ' 分', sub: true }))
-      big1.forEach((q) => out.push({ id: 'q-' + q.num, label: '第 ' + q.num + ' 题', note: q.score + ' 分', sub: true }))
+      out.push({ id: 'sec-choice', label: '一、' + p.sections[0].name, note: choice.length ? choice.length + ' 空' : (this.big0.length || this.big1.length) + ' 题' })
+      // 1997 起存在单节卷面（全卷大题、无选择填空节）：无第二节就不出这条目录
+      if (p.sections[1]) out.push({ id: 'sec-big', label: '二、' + p.sections[1].name, note: this.big1.length + ' 题' })
+      // 小题号题（一-01…）目录里按原卷小题号展示，不再露出一-01 这种内部编号；
+      // 用「第 N 小题」与第二节的「第二题」区分层级。
+      this.big0.forEach((q, i) => {
+        const sn = subNumOf(q.num)
+        out.push({ id: 'q-' + q.num, label: '第 ' + (sn ? sn.n : i + 1) + ' 小题', note: q.score + ' 分', sub: true })
+      })
+      // 连续同前缀小题（判断题二-01…二-10、2009 三-1/三-2）先给一条组行再列小题
+      this.bigRuns.forEach((run) => {
+        if (run.prefix && run.items.length >= 2) {
+          const total = run.items.reduce((s, it) => s + (it.q.score || 0), 0)
+          out.push({ id: 'qg-' + run.prefix, label: '第' + run.prefix + '题', note: run.items.length + ' 小题 · 共 ' + total + ' 分' })
+        }
+        run.items.forEach((it) => {
+          out.push(it.n != null
+            ? { id: 'q-' + it.q.num, label: '第 ' + it.n + ' 小题', note: it.q.score + ' 分', sub: true }
+            : { id: 'q-' + it.q.num, label: '第' + it.q.num + '题', note: it.q.score + ' 分' })
+        })
+      })
       return out
     },
     bodyHtml() {
@@ -129,7 +155,7 @@ export default {
           keys.map((k) => `<div class="opt-exp${k === q.answer ? ' right' : ''}"><b>(${k})</b>${mdBlock(q.exp.opts[k])}</div>`).join('') +
           `</div>${q.exp.note ? `<div class="ans-note"><b>💡 提示：</b>${mdBlock(q.exp.note)}</div>` : ''}</div>`
       }
-      const bigSol = (q) => {
+      const bigSol = (q, ref) => {
         const steps = (q.sol.steps || []).map((st) => {
           // body 里单独一行 `[[fig:key]]` 表示「图插在这里」；此时末尾的 st.fig 不再重复出图
           const blks = mdBlocks(st.body)
@@ -143,7 +169,9 @@ export default {
             (st.ans ? `<div class="step-ans">${mdBlock(st.ans)}</div>` : '') +
             `</div></details>`
         }).join('')
-        return `<div class="ans"><div class="ans-title">参考解析</div><div class="ans-concl">${mdBlock(q.sol.intro)}</div>${steps}` +
+        // 只看解析模式下题干全藏，连续的解析块分不清谁是谁——ans-title 里塞一个
+        // 默认隐藏的题号标（.ans-qref），only-a 时由 CSS 点亮
+        return `<div class="ans"><div class="ans-title">${ref ? `<span class="ans-qref">${ref}</span>` : ''}参考解析</div><div class="ans-concl">${mdBlock(q.sol.intro)}</div>${steps}` +
           `<div class="sol-summary"><b>答案汇总：</b>${mdBlock(q.sol.summary)}</div>` +
           (q.sol.pitfalls ? `<div class="ans-note"><b>💡 易错点：</b>${mdBlock(Array.isArray(q.sol.pitfalls) ? q.sol.pitfalls.join('\n') : q.sol.pitfalls)}</div>` : '') + `</div>`
       }
@@ -151,12 +179,14 @@ export default {
 
       let html = ''
       const c0 = p.sections[0]
+      const choice = p.questions.filter((q) => q.type === 'choice')
       // 每空分值不能写死：2017 是 36 空 × 1.5 分 = 54 分，写死「每题1分」会与总分自相矛盾。
       // 口径统一用「空」而不是「题」——2019/2021/2022/2024 存在「26 题 40/50 空」的情况，题≠空。
+      // 1997 起存在单节卷面（全卷大题）：第一节标题不出现「每空」，也不抬选项池。
+      const soloBig = p.sections.length === 1 && !choice.length && !this.big0.length
       const perBlank = c0.perBlank || 1
-      html += `<div class="sec-title" id="sec-choice">一、${c0.name}（每空${perBlank}分，共${c0.score}分）</div>`
-      html += `<div class="sec-intro">${escHtml(c0.intro)}</div>`
-      const choice = p.questions.filter((q) => q.type === 'choice')
+      html += `<div class="sec-title" id="sec-choice">一、${c0.name}（${soloBig ? `共${c0.score}分` : `每空${perBlank}分，共${c0.score}分`}）</div>`
+      if (c0.intro) html += `<div class="sec-intro">${escHtml(c0.intro)}</div>`
       let i = 0
       let gIdx = 0   // 卷面题号＝选择题组的序号
       while (i < choice.length) {
@@ -200,27 +230,61 @@ export default {
         html += `</div>`
         i = j
       }
-      const bigAll = p.questions.filter((q) => q.type === 'big')
-      const big0 = bigAll.filter((q) => q.sec === 0)
-      const big1 = bigAll.filter((q) => q.sec !== 0)
+      // 大题渲染：有小题号（一-01…）的按原卷小题号「1．（2分）」行内悬挂缩进紧凑排版；
+      // 普通大题「第二题（20分）」。旧版「一-01．（1分）#」块级标题是内部编号风格，不像卷面。
+      const bigqOf = (q, n, sh) => {
+        const stemHtmlStr = sh || stemHtml(q.stem)
+        const head = n != null
+          ? `<div class="qline qn subqn"><span class="qnr">${n}．</span><span class="pts">（${q.score}分）</span>${stemHtmlStr}</div>`
+          : `<div class="qnum">第${q.num}题<span class="pts">（${q.score}分）</span></div><div class="stem">${stemHtmlStr}</div>`
+        return `<div class="bigq${n != null ? ' subq' : ''}" id="q-${q.num}">${head}` +
+          (q.fig ? fig(q.fig) : '') +
+          (q.subs && q.subs.length ? subsHtml(q.subs, 'subs') : '') +
+          bigSol(q, n != null ? `第 ${n} 小题` : `第${q.num}题`) + `</div>`
+      }
+      // 2009/2010 把全节共用的「选项池说明+表格」拼在 一-01 题干开头——卷面上它是大题说明，
+      // 不属于小题 1（用户反馈）。渲染时把「说明+首个块级表格」抬到节首（不编号），
+      // 小题 1 从表格之后的正文算起。护栏：表格前必须有说明文字、表格后必须有正文、
+      // 抬出段里不许有空号（（1））——缺一就不抬，按原样编号渲染（2011 无池子，自然不触发）。
+      let poolHoisted = false
+      const q0 = this.big0[0]
+      if (q0 && subNumOf(q0.num)) {
+        const full = stemHtml(q0.stem)
+        const tStart = full.indexOf('<div class="md-table-wrap">')
+        const tEnd = tStart > 0 ? full.indexOf('</table></div>', tStart) : -1
+        if (tEnd > 0) {
+          const shared = full.slice(0, tEnd + 14)
+          const rest = full.slice(tEnd + 14)
+          if (rest.trim() && !/class="blank"/.test(shared)) {
+            html += `<div class="sec-pool">${shared}</div>`
+            html += bigqOf(q0, subNumOf(q0.num).n, rest)
+            poolHoisted = true
+          }
+        }
+      }
       // 2011 起第一节可以是真·填空题（无选项的 big 题，q.sec=0），渲染在第一节标题之下
-      big0.forEach((q) => {
-        html += `<div class="bigq" id="q-${q.num}"><div class="qnum">${q.num}．<span class="pts">（${q.score}分）</span><a class="qanchor no-print" href="#q-${q.num}" title="复制/引用本题锚点">#</a></div>` +
-          `<div class="stem">${stemHtml(q.stem)}</div>`
-        if (q.fig) html += fig(q.fig)
-        if (q.subs && q.subs.length) html += subsHtml(q.subs, 'subs')
-        html += bigSol(q) + `</div>`
+      this.big0.forEach((q, qi) => {
+        if (poolHoisted && qi === 0) return   // 一-01 已随池子一起渲染
+        const sn = subNumOf(q.num)
+        html += bigqOf(q, sn ? sn.n : null)
       })
       const s1 = p.sections[1]
-      // 大题分值不一定均匀（如 2026 第二题 20 分、其余 15 分），标题只报总分
-      html += `<div class="sec-title" id="sec-big">二、${s1.name}（共${s1.score}分）</div>`
-      if (s1.intro) html += `<div class="sec-intro">${escHtml(s1.intro)}</div>`
-      big1.forEach((q) => {
-        html += `<div class="bigq" id="q-${q.num}"><div class="qnum">${q.num}．<span class="pts">（${q.score}分）</span><a class="qanchor no-print" href="#q-${q.num}" title="复制/引用本题锚点">#</a></div>` +
-          `<div class="stem">${stemHtml(q.stem)}</div>`
-        if (q.fig) html += fig(q.fig)
-        if (q.subs && q.subs.length) html += subsHtml(q.subs, 'subs')
-        html += bigSol(q) + `</div>`
+      // 单节卷面（1997：全卷大题）没有第二节，大题直接跟在第一节标题之下
+      if (s1) {
+        // 大题分值不一定均匀（如 2026 第二题 20 分、其余 15 分），标题只报总分
+        html += `<div class="sec-title" id="sec-big">二、${s1.name}（共${s1.score}分）</div>`
+        if (s1.intro) html += `<div class="sec-intro">${escHtml(s1.intro)}</div>`
+      }
+      this.bigRuns.forEach((run) => {
+        // 连续同前缀小题（判断题二-01…二-10、2009 三-1/三-2）先给组标题再排小题；
+        // 分值均匀时标明每小题分值（判断题 10×2 分是原卷口径）
+        if (run.prefix && run.items.length >= 2) {
+          const total = run.items.reduce((s, it) => s + (it.q.score || 0), 0)
+          const scores = [...new Set(run.items.map((it) => it.q.score))]
+          const per = scores.length === 1 ? `，每小题 ${scores[0]} 分` : ''
+          html += `<div class="qgroup-head" id="qg-${run.prefix}">第${run.prefix}题（共 ${run.items.length} 小题${per}，共 ${total} 分）</div>`
+        }
+        run.items.forEach((it) => { html += bigqOf(it.q, it.n) })
       })
       return html
     }
@@ -247,7 +311,7 @@ export default {
     postRender() {
       const el = this.$refs.bodyEl
       if (!el) return
-      el.querySelectorAll('.qline, .opt-table, .bigq > .stem, .bigq > .subs, .sec-intro, .paper-note')
+      el.querySelectorAll('.qline, .opt-table, .bigq > .stem, .bigq > .subs, .sec-intro, .sec-pool, .paper-note')
         .forEach((node) => renderMath(node))
       if (this.showAns && !this.ansRendered) {
         el.querySelectorAll('.ans').forEach((node) => renderMath(node))
@@ -278,7 +342,22 @@ export default {
     },
     goto(id) {
       const el = document.getElementById(id)
-      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      if (!el) return
+      this.active = id
+      // .bigq/.qgroup 开了 content-visibility:auto，离屏段落用估算高度（520px）占位，
+      // 而解析段真实高度普遍远超估算——跳转后沿途段落陆续按真实尺寸渲染，
+      // 目标位置会被「挤」着漂移，一次（甚至两帧后的补跳）都可能差出两千多像素
+      // （只看解析模式实测）。这里逐帧跟着校正，直到目标在视口里的位置稳定为止；
+      // 判据用元素自身的 top 而不是 scrollY——上方内容撑开时 scrollY 不变但目标会跑。
+      let last = Infinity
+      let n = 0
+      const land = () => {
+        el.scrollIntoView({ block: 'start', behavior: 'auto' })
+        const t = el.getBoundingClientRect().top
+        n++
+        if (Math.abs(t - last) > 0.5 && n < 30) { last = t; requestAnimationFrame(land) }
+      }
+      land()
     },
     gotoTop() { window.scrollTo({ top: 0, behavior: 'smooth' }) },
     onScroll() {
@@ -289,7 +368,9 @@ export default {
         let cur = ''
         ids.forEach((id) => {
           const el = document.getElementById(id)
-          if (el && el.getBoundingClientRect().top <= 150) cur = id
+          // 阈值要大于 scroll-margin-top（160）：目录跳转后目标 top 停在 160，
+          // 旧的 150 会把刚跳到的条目漏掉，高亮停在上一条——看起来就是「定位不准」
+          if (el && el.getBoundingClientRect().top <= 165) cur = id
         })
         this.active = cur
       })

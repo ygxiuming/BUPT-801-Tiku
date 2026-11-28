@@ -212,11 +212,31 @@ for (const y of YEARS) {
       .map((a) => a.getAttribute('href').slice(1))
       .filter((id) => id && !d.getElementById(id))
     if (brokenToc.length) errs.push('目录锚点失效: ' + brokenToc.join(','))
-    // 大题序号：卷面编号应为「二、三、…」，与 q.num 一致
-    const nums = [...d.querySelectorAll('.bigq .qnum')].map((e) => e.textContent.trim().charAt(0))
-    const want = B.papers[y].questions.filter((q) => q.type === 'big').map((q) => String(q.num).charAt(0))
-    const mismatch = nums.filter((c, i) => c !== want[i])
-    if (mismatch.length) errs.push(`大题序号不符 ${nums.join('')} vs ${want.join('')}`)
+    // 大题序号（2026-11-28 起卷面口径）：普通大题渲染「第X题（N分）」与 q.num 一致；
+    // 小题号题（2009~2014 的一-01/二-01）渲染「N．（N分）」悬挂行，与小题号一致。
+    // `.qnr` 不能是 inline-block（负 text-indent 下 Chromium 占位不绘制），审计顺带把关。
+    const subNumOf = (num) => {
+      const m = String(num == null ? '' : num).match(/^([一二三四五六七八九十]+)-0*([0-9]+)\s*$/)
+      return m ? { prefix: m[1], n: Number(m[2]) } : null
+    }
+    const bigqs = [...d.querySelectorAll('.bigq')]
+    const bigData = B.papers[y].questions.filter((q) => q.type === 'big')
+    if (bigqs.length !== bigData.length) errs.push(`大题块数 ${bigqs.length} ≠ 数据 ${bigData.length}`)
+    bigqs.forEach((el, i) => {
+      const q = bigData[i]
+      if (!q) return
+      const sn = subNumOf(q.num)
+      if (sn) {
+        const qnr = el.querySelector('.qnr')
+        const got = qnr ? qnr.textContent.trim() : '(缺 .qnr)'
+        if (!el.classList.contains('subq') || got !== sn.n + '．') errs.push(`块${i + 1} 应为小题「${sn.n}．」，实际「${got}」`)
+        if (qnr && getComputedStyle(qnr).display === 'inline-block') errs.push(`块${i + 1} .qnr 是 inline-block（负缩进下不绘制）`)
+      } else {
+        const qn = el.querySelector('.qnum')
+        const got = qn ? qn.textContent.trim() : '(缺 .qnum)'
+        if (!got.startsWith('第' + q.num + '题')) errs.push(`块${i + 1} 应为「第${q.num}题」，实际「${got}」`)
+      }
+    })
     rows.push({ scope: '/paper/' + y, label: '试卷', textLen: (sheet ? sheet.textContent : '').replace(/\s+/g, '').length, katex: d.querySelectorAll('.katex').length, nodes: d.querySelectorAll('*').length, errs })
     w.close()
   }

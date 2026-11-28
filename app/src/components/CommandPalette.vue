@@ -89,6 +89,7 @@ export default {
     shortcuts: [
       { to: '/review', name: '今日复习', desc: '按遗忘曲线排好的到期题目', ico: 'refresh' },
       { to: '/stats', name: '学习数据 · 考点热度', desc: '章 × 年题量矩阵、成绩趋势、节奏分析', ico: 'chart' },
+      { to: '/graph', name: '知识图谱', desc: '知识点先修/关联关系、薄弱点与学习路径', ico: 'graph' },
       { to: '/practice?wrong=1', name: '错题重练', desc: '最近做错的题，按时间倒序', ico: 'target' },
       { to: '/editor', name: '录入编辑器', desc: '新增题目并导出 paper.js / answer.js', ico: 'layers' }
     ],

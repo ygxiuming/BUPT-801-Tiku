@@ -8,6 +8,7 @@
 ```
 data/
 ├── chapters.js                    # 全站筛选维度：[{ id, name, points: [知识点...] }]
+├── kpgraph.js                     # 知识点关系图边集：{ prereq: [[先修,后续]...], related: [[A,B]...] }（节点=知识点名，全库唯一）
 ├── images/                        # 图库唯一来源：原卷截图 PNG（用户提供，只许改名/垫边）
 │   └── <年>/
 │       ├── <年>-<题号>-<key>.png   # 题图——数据里 q.fig = key
@@ -28,6 +29,7 @@ data/
   **位图轨**：用户提供的截图只许改名与垫白边（`tools/pad_png_margin.py`），禁改内容；照片类难矢量化图从 300dpi 页图裁（`tools/crop_orig.py`）。**矢量轨（缺图默认）**：SVG 矢量重绘——pdf-figure-vector 管线逐元素重建 + `skills/bupt801/svgtools/`（clean_wm 去水印 / cluster 图区聚类 / patch_pua 豆腐块修补 / merge_svg 合成图），验收 MAE<10/255 + `_side.png` 目检；流程见 SKILL.md 第 5.6 节。`data/images/<年>/_index.js` 是自动生成的注册表（`.svg` 同链路注册，同名 key svg 优先）——server 启动时全量对齐 + 运行中监听自动重建（`tools/fig_registry.js`），没起 server 就跑 `node tools/emit_figures.mjs <年>`。注册 `figures["年"][key] = { src, w, h }`（前端 `figToSvg()` 包成 `<image>` 外壳，`.svg` 外链同样渲染）与 `figureMeta["年"][key] = { q, kind, desc }`。**imgSize 位图魔数优先**：用户 PNG 元数据里嵌 `<svg` 字样曾致 2019-2022 注册尺寸误判，SVG 文本嗅探只作魔数全不匹配时的兜底。**覆盖陷阱**：`app/public/data` 是下发快照，别改那里的副本（sync 会用 data/ 覆盖回去）。旧的 `data/figures/` 内联链路保持删除状态，不要恢复。
 - **选项组多套选项**：2026 起组内可声明 `optionSets: ["options5","options6"]` 且题目用 `oKey` 指定用哪套；2025 旧约定（`options12/13/25/26` 按 blank 号）继续兼容。渲染端（PaperView / print-html.js）先看 optionSets 再回退旧键。
 - **公式**：`$...$` / `$$...$$`（KaTeX）；JS 字符串里反斜杠双写。渲染层统一做 HTML 转义（公式里的裸 `<` 会被 innerHTML 当标签吞掉）。
+- **知识点关系图（2026-11-28 起）**：`data/kpgraph.js` 手写 prereq（有向，禁成环）/ related（无向）边集，节点用知识点名字符串（必须在 chapters.js 某章 points 里、全库唯一）。`tools/validate_data.js` 校验端点/重边/自环/环；前端工具 `app/src/lib/kpgraph.js`（key 口径 `<章id>|<点名>`，与刷题页 fPointPair、热力图一致）供 `/graph` 图谱页与「先补先修」推荐（`/practice?kps=<chId|点,...>` 多点筛选）使用。改关系只动 kpgraph.js；新增知识点先加 chapters.js 再补边。
 - **数据一律是挂 `window.BUPT801` 的 .js**（不用 fetch/json）。
 
 ## 二、加载链路（2025-10-25 二改：单文件引用 + 生产实时映射）
@@ -83,6 +85,19 @@ data/
 14. **表单 label 关联**：`<label>文本</label><input>`（同级）是**无效**关联，只有 `<label for>` 或
     控件写进 `<label>` 内部才有效。编辑器的表单多，控件 id 一律带上下标（如 `:id="'ed-ch-' + bi"`），
     否则 v-for 会产出重复 id。审计脚本认这三种写法，别用 placeholder 冒充 label。
+15. **负 text-indent 的悬挂缩进行里不能放 inline-block**（2026-11-28）：`.qline.qn`（题号行）里
+    `.qnr` 用 `display:inline-block` 时 Chromium 布局占位、命中测试都正常，**就是不绘制**——
+    2026 起所有选择题的卷面题号「1．」因此整体隐身。题号一律 inline；同理警惕
+    `inline-block + 负 text-indent` 的组合（不报错、不告警，纯看不见）。
+16. **目录跳转会被 content-visibility 挤偏**（2026-11-28）：`.bigq/.qgroup` 开了
+    `content-visibility:auto`，离屏段落按估算高度（520px）占位，而解析段真实高度普遍远超估算；
+    `scrollIntoView` 一步到位后沿途段落陆续按真实尺寸渲染，目标会被「挤」着漂移
+    （只看解析模式实测差 2000+px）。PaperView 的 `goto()` 逐帧校正到**目标元素 top 稳定**为止
+    （判据是元素 top 而非 scrollY：上方内容撑开时 scrollY 不变但目标会跑），别改回单次跳转。
+17. **试卷页与 PDF 是两套平行实现**：卷面拼装一份在 `app/src/views/PaperView.vue`（bodyHtml），
+    一份在 `server/lib/print-html.js`（buildBody），样式各有 `app.css` / `server/assets/print.css`。
+    改题号/版式口径（如 2026-11-28 的小题号「1．」化、组标题、选项池抬出）必须两边同步，
+    `audit_site.mjs` 的大题序号检查按 PaperView 口径把关；print-html 改动要重启自建服务才生效。
 
 ## 六、前端结构（2025-10-25 界面改版）
 
@@ -94,6 +109,8 @@ app/src/
 ├── views/
 │   ├── HomeView.vue      # Hero + 继续上次 + 逐年进度卡 + 考点覆盖 + 6 个工具入口
 │   ├── PaperView.vue     # 卷面（v-html 拼装）+ 目录（滚动高亮）+ 工具栏（解析开关/打印/PDF）
+│   │                     # · 大题小题号「一-01」用 data.js subNumOf() 转成卷面「1．」紧凑悬挂排版（2009~2014），
+│   │                     #   判断题等连续同前缀小题渲染「第二题（共 N 小题…）」组标题；大题锚点 # 已移除
 │   ├── PracticeView.vue  # 吸顶工具条 + 题目卡 + 侧栏筛选/题号面板（窄屏→抽屉）+ 深链 ?id= + 逐题计时 + 笔记
 │   ├── ExamView.vue      # setup / run / result（得分环 + 综合题三档自评 + 节奏分析）/ review（只看错题）
 │   ├── ReviewView.vue    # 间隔复习：到期队列 + 四档评分 + 未来 14 天负荷 + 复习笔记
