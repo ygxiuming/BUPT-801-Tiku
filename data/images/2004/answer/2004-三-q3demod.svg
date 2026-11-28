@@ -14,8 +14,8 @@
 <polygon points="811.60,192.46 822.35,158.86 833.78,192.46" fill="#000000" stroke="none" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
 <text x="793.12" y="371.21" font-size="67.66480102539062" font-weight="normal" font-style="normal" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">9</text>
 <text x="827.73" y="371.21" font-size="67.66480102539062" font-weight="normal" font-style="normal" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">0</text>
-<text x="755.82" y="371.21" font-size="67.66480102539062" font-weight="normal" font-style="normal" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="DejaVu Sans">−</text>
-<text x="862.01" y="371.21" font-size="67.66480102539062" font-weight="normal" font-style="normal" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="DejaVu Sans">°</text>
+<text x="755.82" y="371.21" font-size="67.66480102539062" font-weight="normal" font-style="normal" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">−</text>
+<text x="862.01" y="371.21" font-size="67.66480102539062" font-weight="normal" font-style="normal" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">°</text>
 <polygon points="825.04,401.12 825.38,430.02 825.04,431.36 823.36,432.03 822.02,431.36 821.34,430.02 821.01,401.12 821.68,399.78 823.02,399.10 824.70,399.44 825.04,401.12" fill="#000000" stroke="none" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
 <polygon points="834.45,424.30 823.70,457.90 812.27,424.30" fill="#000000" stroke="none" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
 <polyline points="639.57,260.67 822.69,261.34" fill="none" stroke="#000000" stroke-width="4.199999999999999" stroke-linejoin="round" stroke-linecap="round"/>

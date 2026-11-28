@@ -4,9 +4,9 @@
 <polyline points="161.32,746.99 161.73,39.46" fill="none" stroke="#000000" stroke-width="5.175000000000001" stroke-linejoin="round" stroke-linecap="round"/>
 <polyline points="167.11,280.41 285.10,280.41 285.10,706.00 403.51,706.00 403.51,280.41 508.25,280.41 508.25,706.00 639.90,706.00 639.90,280.41 757.89,280.41 757.89,706.00 994.70,706.00 994.70,280.41 1112.69,280.41 1112.69,706.00 1231.09,706.00 1231.09,280.41 1467.49,280.41 1467.49,706.00 1703.88,706.00 1703.88,280.41 1821.87,280.41" fill="none" stroke="#000000" stroke-width="5.175000000000001" stroke-linejoin="round" stroke-linecap="round"/>
 <text x="88.45" y="305.66" font-size="83.37270126342774" font-weight="normal" font-style="italic" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">A</text>
-<text x="36.70" y="305.66" font-size="83.54244146347047" font-weight="normal" font-style="normal" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="DejaVu Sans">+</text>
+<text x="36.70" y="305.66" font-size="83.54244146347047" font-weight="normal" font-style="normal" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">+</text>
 <text x="81.42" y="705.59" font-size="83.37270126342774" font-weight="normal" font-style="italic" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">A</text>
-<text x="30.91" y="705.59" font-size="83.54244146347047" font-weight="normal" font-style="normal" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="DejaVu Sans">−</text>
+<text x="30.91" y="705.59" font-size="83.54244146347047" font-weight="normal" font-style="normal" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">−</text>
 <text x="49.12" y="532.95" font-size="90.84263877868653" font-weight="normal" font-style="normal" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">0</text>
 <polyline points="403.92,44.02 403.92,280.41" fill="none" stroke="#000000" stroke-width="5.175000000000001" stroke-linejoin="round" stroke-linecap="butt" stroke-dasharray="15.53 20.70"/>
 <polyline points="640.32,44.02 640.73,280.41" fill="none" stroke="#000000" stroke-width="5.175000000000001" stroke-linejoin="round" stroke-linecap="butt" stroke-dasharray="15.53 20.70"/>

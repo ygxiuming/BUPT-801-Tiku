@@ -58,7 +58,8 @@ def span_tofu(s):
     fam = re.search(r'font-family=["\']([^"\']*)["\']', s)
     famv = fam.group(1) if fam else ''
     pua = [ch for ch in body if 0xE000 <= ord(ch) <= 0xF8FF]
-    if pua and ('Arial' in famv or 'Times New Roman' in famv):
+    if pua and ('Arial' in famv or 'Times New Roman' in famv
+                or 'DejaVu' in famv):  # 2004 卷实测：SymbolMT span 回退 DejaVu Sans 也会豆腐
         return body, famv
     return None
 
