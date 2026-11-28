@@ -40,7 +40,7 @@ window.BUPT801.papers["2007"] = {
      "stem": "一个 $-90^{\\circ}$ 相移网络的 $H(f)=\\lim\\limits_{\\alpha\\to 0^{+}}\\begin{cases}-j\\mathrm{e}^{-\\alpha f} & f>0 \\\\ j\\mathrm{e}^{\\alpha f} & f<0\\end{cases}$，其冲激响应为（3）。",
      "chapter": "ch1", "point": "希尔伯特变换与复包络", "tags": ["希尔伯特变换器", "冲激响应"]},
     {"id": "2007-一-03", "num": "一-03", "type": "big", "score": 1, "sec": 0,
-     "stem": "在模拟广播电视中，一个离散的大载波连同视频信号的残留边带调幅信号一起传输，其广播接收机用（4）解调视频信号。",
+     "stem": "在模拟广播电视中，一个离散的大载波随同视频信号的残留边带调幅信号一起传输，其广播接收机用（4）解调视频信号。",
      "chapter": "ch2", "point": "AM/DSB-SC/SSB/VSB 原理与带宽", "tags": ["VSB", "包络检波", "电视"]},
     {"id": "2007-一-04", "num": "一-04", "type": "big", "score": 2, "sec": 0,
      "stem": "对一模拟基带信号进行 A 律 13 折线 PCM 编码，QPSK 调制，经带通信道传输，带通信道带宽为 $120\\,\\mathrm{kHz}$，整个系统的等效低通传输函数的升余弦滚降因子 $\\alpha=0.5$。若系统不存在码间干扰，则该模拟基带信号的最高频率为（5）$\\mathrm{Hz}$。该带通传输系统的符号速率为（6）波特。",
@@ -97,11 +97,11 @@ window.BUPT801.papers["2007"] = {
      "chapter": "ch2", "point": "FM/PM 角度调制", "tags": ["CPFSK", "相位连续", "复包络", "VCO"]},
 
     {"id": "2007-三", "num": "三", "type": "big", "score": 14,
-     "stem": "两个出现概率相等的消息采用如下信号发送：\n\n$$s_1(t)=\\begin{cases}At/T_b & 0\\le t\\le T_b \\\\ 0 & \\text{else}\\end{cases},\\qquad s_2(t)=\\begin{cases}A(1-t/T_b) & 0\\le t\\le T_b \\\\ 0 & \\text{else}\\end{cases}$$\n\n其中 $T_b$ 为比特间隔。信号在信道传输中受到双边功率谱密度为 $N_0/2$ 的加性白高斯噪声 $n_w(t)$ 的干扰，其最佳接收框如下图所示。",
+     "stem": "两个出现概率相等的消息采用如下信号发送：\n\n$$s_1(t)=\\begin{cases}At/T_b & 0\\le t\\le T_b \\\\ 0 & \\text{else}\\end{cases},\\qquad s_2(t)=\\begin{cases}A(1-t/T_b) & 0\\le t\\le T_b \\\\ 0 & \\text{else}\\end{cases}$$\n\n其中 $T_b$ 为比特间隔。信号在信道传输中受到双边功率谱密度为 $N_0/2$ 的加性白高斯噪声 $n_w(t)$ 的干扰，其最佳接收框图如下图所示。",
      "fig": "q3recv",
      "subs": [
        "(1) 求平均比特能量 $E_b$（用 $A$ 及 $T_b$ 表示）及两信号之间的归一化互相关系数 $\\rho$；",
-       "(2) 求出在发送 $s_i(t)$ 条件下，$y$ 的均值 $E[y|s_i]$ 及方差 $D[y|s_i]$；",
+       "(2) 求出在发送 $s_1(t)$ 条件下，$y$ 的均值 $E[y|s_1]$ 及方差 $D[y|s_1]$；",
        "(3) 求出最佳判决门限值；",
        "(4) 详细推导出此最佳接收在发送 $s_1(t)$ 时误判为 $s_2(t)$ 的差错概率计算公式（用 $A$、$T_b$ 及 $N_0$ 表示）。"
      ],
