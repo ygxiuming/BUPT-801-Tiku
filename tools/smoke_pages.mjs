@@ -92,6 +92,12 @@ const ROUTES = [
   ['/paper/2008', '试卷页2008'],
   ['/practice?y=2008', '练习页2008'],
   ['/exam?y=2008', '考试页2008'],
+  ['/paper/2007', '试卷页2007'],
+  ['/practice?y=2007', '练习页2007'],
+  ['/exam?y=2007', '考试页2007'],
+  ['/paper/2006', '试卷页2006'],
+  ['/practice?y=2006', '练习页2006'],
+  ['/exam?y=2006', '考试页2006'],
   ['/paper/2012', '试卷页2012'],
   ['/practice?y=2012', '练习页2012'],
   ['/exam?y=2012', '考试页2012'],
@@ -656,7 +662,7 @@ await step('试卷页2010：填空分节 + 选项池表格 + 位图题图全部�
   const secTitles = [...w.document.querySelectorAll('.sec-title')].map((el) => el.textContent || '')
   if (!secTitles.some((s) => s.includes('选择填空'))) throw new Error('第一节标题不是选择填空题：' + secTitles[0])
   // 一-01 题干开头的选项池表格必须渲染成真表格（51 项选项池）
-  const poolTable = w.document.querySelector('#q-一-01 .md-table')
+  const poolTable = w.document.querySelector('.sec-pool .md-table')
   if (!poolTable) throw new Error('一-01 题干里的选项池表格没渲染成 .md-table')
   const poolRows = poolTable.querySelectorAll('tbody tr').length
   if (poolRows < 15) throw new Error('选项池表格行数 ' + poolRows + '（应 17）')
@@ -701,7 +707,7 @@ await step('试卷页2009：填空分节 + 选项池表格 + SVG 题图全部渲
   const secTitles = [...w.document.querySelectorAll('.sec-title')].map((el) => el.textContent || '')
   if (!secTitles.some((s) => s.includes('选择填空'))) throw new Error('第一节标题不是选择填空题：' + secTitles[0])
   // 一-01 题干开头的选项池表格（42 项 (a)~(Z)）必须渲染成真表格
-  const poolTable = w.document.querySelector('#q-一-01 .md-table')
+  const poolTable = w.document.querySelector('.sec-pool .md-table')
   if (!poolTable) throw new Error('一-01 题干里的选项池表格没渲染成 .md-table')
   const poolRows = poolTable.querySelectorAll('tbody tr').length
   if (poolRows < 13) throw new Error('选项池表格行数 ' + poolRows + '（应 14）')
@@ -744,7 +750,7 @@ await step('试卷页2008：填空分节 + 选项池表格 + SVG 题图全部渲
   const secTitles = [...w.document.querySelectorAll('.sec-title')].map((el) => el.textContent || '')
   if (!secTitles.some((s) => s.includes('选择填空'))) throw new Error('第一节标题不是选择填空题：' + secTitles[0])
   // 一-01 题干开头的选项池表格（42 项 (a)~(z)+(A)~(U)）必须渲染成真表格
-  const poolTable = w.document.querySelector('#q-一-01 .md-table')
+  const poolTable = w.document.querySelector('.sec-pool .md-table')
   if (!poolTable) throw new Error('一-01 题干里的选项池表格没渲染成 .md-table')
   const poolRows = poolTable.querySelectorAll('tbody tr').length
   if (poolRows < 13) throw new Error('选项池表格行数 ' + poolRows + '（应 14）')
@@ -774,6 +780,54 @@ await step('练习页2008：大题（十 两级小问）显示解析 → 配图 
   // 十 解析配 a10enc/a10psd 两张 SVG 答案图
   const figs = w.document.querySelectorAll('.figblock svg').length
   if (figs < 2) throw new Error('解析配图只有 ' + figs + ' 张（应 ≥2）')
+  const judge = btnByText(w, '会')
+  if (!judge) throw new Error('大题自评按钮（会/模糊/不会）没出现')
+  click(w, judge)
+  await sleep(120)
+  if ((w.__vueErrors || []).length) throw new Error('Vue 错误: ' + w.__vueErrors[0])
+  w.close()
+})
+
+// 2006 与 2008 同构：第一节是「选择填空题」（16 空 sec:0 big 建模，26 项选项池 (a)~(z)），
+// 九 的小问编号是「1、2、3、」（sub-grp 一级标题），题图与解析图全为矢量重绘 SVG。
+await step('试卷页2006：填空分节 + 选项池表格 + SVG 题图全部渲染', async () => {
+  const w = await openPage('/paper/2006', 'paper06')
+  const data = (w.BUPT801 && w.BUPT801.papers && w.BUPT801.papers['2006'].questions) || []
+  const big0 = data.filter((q) => q.type === 'big' && q.sec === 0)
+  if (big0.length !== 8) throw new Error('选择填空（sec:0）段数 ' + big0.length + '（应 8）')
+  const blankSum = big0.reduce((s, q) => s + q.score, 0)
+  if (blankSum !== 16) throw new Error('选择填空分值合计 ' + blankSum + '（应 16）')
+  const secTitles = [...w.document.querySelectorAll('.sec-title')].map((el) => el.textContent || '')
+  if (!secTitles.some((s) => s.includes('选择填空'))) throw new Error('第一节标题不是选择填空题：' + secTitles[0])
+  // 一-01 题干开头的选项池表格（26 项 (a)~(z)）必须渲染成真表格
+  const poolTable = w.document.querySelector('.sec-pool .md-table')
+  if (!poolTable) throw new Error('一-01 题干里的选项池表格没渲染成 .md-table')
+  const poolRows = poolTable.querySelectorAll('tbody tr').length
+  if (poolRows < 7) throw new Error('选项池表格行数 ' + poolRows + '（应 7）')
+  // 4 张卷面题图（二/五/十/十二）走 SVG 外壳
+  const figs = w.document.querySelectorAll('.figblock svg').length
+  if (figs < 4) throw new Error('试卷页题图只有 ' + figs + ' 张（应 4）')
+  // 九 的小问编号「1、2、3、」渲染成 sub-grp 一级标题
+  const q9 = w.document.querySelector('#q-九')
+  if (!q9) throw new Error('试卷页没有九题块')
+  const grps = [...q9.querySelectorAll('.sub-grp')].map((el) => el.textContent || '')
+  if (grps.length !== 3) throw new Error('九题 1、2、3、 组标题数 ' + grps.length + '（应 3）')
+  const kx = w.document.querySelectorAll('.katex-error').length
+  if (kx) throw new Error('katex-error ' + kx + ' 处')
+  if ((w.__vueErrors || []).length) throw new Error('Vue 错误: ' + w.__vueErrors[0])
+  w.close()
+})
+
+await step('练习页2006：大题（十 DSSS）显示解析 → 配图 → 自评', async () => {
+  const w = await openPage('/practice?y=2006&type=big&id=2006-十', 'prac06')
+  const b = btnByText(w, '显示解析') || btnByText(w, '查看解析')
+  if (!b) throw new Error('找不到「显示/查看解析」按钮')
+  click(w, b)
+  await sleep(240)
+  if (!w.document.querySelector('.ans')) throw new Error('没有渲染解析块 .ans')
+  // 十 解析配 a10lfsr 一张 SVG 答案图
+  const figs = w.document.querySelectorAll('.figblock svg').length
+  if (figs < 1) throw new Error('解析配图只有 ' + figs + ' 张（应 ≥1）')
   const judge = btnByText(w, '会')
   if (!judge) throw new Error('大题自评按钮（会/模糊/不会）没出现')
   click(w, judge)
