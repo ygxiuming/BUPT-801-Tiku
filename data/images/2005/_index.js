@@ -11,7 +11,7 @@ window.BUPT801.figureMeta = window.BUPT801.figureMeta || {};
 (window.BUPT801.figures["2005"] = window.BUPT801.figures["2005"] || {}).q7demod = { src: '/data/images/2005/2005-七-q7demod.svg', w: 1948, h: 302 };
 (window.BUPT801.figures["2005"] = window.BUPT801.figures["2005"] || {}).q8pdf = { src: '/data/images/2005/2005-八-q8pdf.svg', w: 1948, h: 752 };
 (window.BUPT801.figures["2005"] = window.BUPT801.figures["2005"] || {}).q10mod = { src: '/data/images/2005/2005-十-q10mod.svg', w: 1948, h: 415 };
-(window.BUPT801.figures["2005"] = window.BUPT801.figures["2005"] || {}).q4mf = { src: '/data/images/2005/answer/2005-四-q4mf.svg', w: 1958, h: 649 };
+(window.BUPT801.figures["2005"] = window.BUPT801.figures["2005"] || {}).q4mf = { src: '/data/images/2005/answer/2005-四-q4mf.svg', w: 1998, h: 649 };
 (window.BUPT801.figures["2005"] = window.BUPT801.figures["2005"] || {}).q4demod = { src: '/data/images/2005/answer/2005-四-q4demod.svg', w: 1948, h: 610 };
 (window.BUPT801.figures["2005"] = window.BUPT801.figures["2005"] || {}).q5pa = { src: '/data/images/2005/answer/2005-五-q5pa.svg', w: 1948, h: 713 };
 (window.BUPT801.figures["2005"] = window.BUPT801.figures["2005"] || {}).q5pb = { src: '/data/images/2005/answer/2005-五-q5pb.svg', w: 1948, h: 961 };
