@@ -81,6 +81,9 @@ require('../data/questions/2006/answer.js');
 require('../data/images/1997/_index.js');
 require('../data/questions/1997/paper.js');
 require('../data/questions/1997/answer.js');
+require('../data/images/2005/_index.js');
+require('../data/questions/2005/paper.js');
+require('../data/questions/2005/answer.js');
 
 // KaTeX 单一来源：server 的 npm 依赖（app/ 是 ESM 包，require 其下 .js 会按 ESM 加载失败）。
 // module.paths.unshift(项目根) 后用裸说明符：require(变量)/路径字面量 .. 会被 Mimosa 拦。
@@ -137,6 +140,10 @@ const EXPECT = {
   // 2011 原卷：一 填空题（20 空 × 1 分 = 20 分，建模为 sec:0 的 big 题）+ 二 判断题（10×2 = 20 分）
   //            + 三～十（17/14/12/12/14/12/13/16 = 110 分）= 150 分；全卷没有选择题
   2011: { big: 29, score: 150 },
+  // 2005 原卷：一 填空题（20 空 × 1 分 = 20 分，9 段 sec:0 的 big 题、score=各段空数）
+  //            + 二 选择填空题（14 空 × 1 分，6 段 sec:1 的 big 题、共用 (a)~(x) 选项池，score=各段空数）
+  //            + 三～十一（9/12/12/18/15/12/12/14/12 = 116 分）= 150 分；无 A/B/C/D 四键选择题
+  2005: { big: 24, score: 150 },
   // 2010 原卷：一 选择填空题（20 空 × 1 分 = 20 分，共用 (a)~(Y) 选项池，12 段 sec:0 的 big 题、
   //            score=各段空数）+ 二～十一（15/14/13/12/12/18/9/12/12/13 = 130 分）= 150 分；无 A/B/C/D 四键选择题
   2010: { big: 22, score: 150 },

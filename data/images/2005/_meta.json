@@ -1,0 +1,82 @@
+{
+  "q4mod": {
+    "q": "四",
+    "kind": "paper",
+    "desc": "复合调制框图与 m₁/m₂ 频谱图（原卷图 (a)(b)(c) 同题合并）"
+  },
+  "q5pam": {
+    "q": "五",
+    "kind": "paper",
+    "desc": "MPAM + 网孔均衡 + 根升余弦基带传输框图"
+  },
+  "q6blk": {
+    "q": "六",
+    "kind": "paper",
+    "desc": "最佳解调框图与 b(t) 七码片波形（同落位合并）"
+  },
+  "q7demod": {
+    "q": "七",
+    "kind": "paper",
+    "desc": "特殊 2PSK 相干解调框图（载波提取输出 2sin2πf_ct）"
+  },
+  "q8pdf": {
+    "q": "八",
+    "kind": "paper",
+    "desc": "限带平稳过程一维概率密度 p(x) 三角形"
+  },
+  "q10mod": {
+    "q": "十",
+    "kind": "paper",
+    "desc": "(3,1,4) 卷积编码器 + 16QAM 调制链路框图"
+  },
+  "q4mf": {
+    "q": "四",
+    "kind": "answer",
+    "desc": "m(t) 的傅氏频谱 M(f)（0~14kHz 分段）"
+  },
+  "q4demod": {
+    "q": "四",
+    "kind": "answer",
+    "desc": "鉴频器 + BPF/NBF/LPF/隔直流 的 m₁/m₂ 分离框图"
+  },
+  "q5pa": {
+    "q": "五",
+    "kind": "answer",
+    "desc": "A 点 sinc² 型双边功率谱密度"
+  },
+  "q5pb": {
+    "q": "五",
+    "kind": "answer",
+    "desc": "B 点升余弦滚降功率谱密度"
+  },
+  "q6ht": {
+    "q": "六",
+    "kind": "answer",
+    "desc": "匹配滤波器冲激响应 h(t)=b(T−t) 波形"
+  },
+  "q7psd": {
+    "q": "七",
+    "kind": "answer",
+    "desc": "该 2PSK 平均功率谱（fc 处线谱 + sinc² 连续谱）"
+  },
+  "q7carrier": {
+    "q": "七",
+    "kind": "answer",
+    "desc": "窄带滤波→移相 −90° 直接载波提取框图"
+  },
+  "q10enc": {
+    "q": "十",
+    "kind": "answer",
+    "desc": "(3,1,4) 卷积码编码器电路（3 级移存器 + 两模二加 + 开关）"
+  },
+  "q10pc": {
+    "q": "十",
+    "kind": "answer",
+    "desc": "C 点功率谱密度（主瓣宽 12 MHz）"
+  },
+  "q10const": {
+    "q": "十",
+    "kind": "answer",
+    "desc": "16QAM 常规矩形星座与 d/2、d 标注"
+  }
+}

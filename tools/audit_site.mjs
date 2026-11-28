@@ -198,7 +198,9 @@ for (const y of YEARS) {
     const bigq = d.querySelectorAll('.bigq').length
     if (bigq !== dataStat[y].big) errs.push(`大题渲染 ${bigq}/${dataStat[y].big}`)
     const sec = d.querySelectorAll('.sec-title').length
-    if (sec !== 2) errs.push(`章节标题 ${sec}/2`)
+    // 卷面节数 = min(2, sections.length)：1997 单节卷只渲染一节（PaperView sections[1] 缺省不渲染）
+    const secWant = Math.min(2, (B.papers[y].sections || []).length)
+    if (sec !== secWant) errs.push(`章节标题 ${sec}/${secWant}`)
     const kerr = d.querySelectorAll('.katex-error').length
     if (kerr) errs.push(`KaTeX 报错 ${kerr}`)
     const emptyFig = [...d.querySelectorAll('.figblock')].filter((f) => !f.querySelector('svg')).length
