@@ -98,6 +98,9 @@ const ROUTES = [
   ['/paper/2006', '试卷页2006'],
   ['/practice?y=2006', '练习页2006'],
   ['/exam?y=2006', '考试页2006'],
+  ['/paper/1997', '试卷页1997'],
+  ['/practice?y=1997', '练习页1997'],
+  ['/exam?y=1997', '考试页1997'],
   ['/paper/2012', '试卷页2012'],
   ['/practice?y=2012', '练习页2012'],
   ['/exam?y=2012', '考试页2012'],
@@ -869,6 +872,42 @@ await step('练习页2006：大题（十 DSSS）显示解析 → 配图 → 自�
   await sleep(240)
   if (!w.document.querySelector('.ans')) throw new Error('没有渲染解析块 .ans')
   // 十 解析配 a10lfsr 一张 SVG 答案图
+  const figs = w.document.querySelectorAll('.figblock svg').length
+  if (figs < 1) throw new Error('解析配图只有 ' + figs + ' 张（应 ≥1）')
+  const judge = btnByText(w, '会')
+  if (!judge) throw new Error('大题自评按钮（会/模糊/不会）没出现')
+  click(w, judge)
+  await sleep(120)
+  if ((w.__vueErrors || []).length) throw new Error('Vue 错误: ' + w.__vueErrors[0])
+  w.close()
+})
+
+// 1997 是最老年份：全卷 7 道大题（无选择填空节），题图全部为矢量重绘 SVG。
+await step('试卷页1997：大题分节 + SVG 题图全部渲染', async () => {
+  const w = await openPage('/paper/1997', 'paper97')
+  const data = (w.BUPT801 && w.BUPT801.papers && w.BUPT801.papers['1997'].questions) || []
+  if (data.length !== 7) throw new Error('1997 题数 ' + data.length + '（应 7）')
+  const sum = data.reduce((s, q) => s + (q.score || 0), 0)
+  if (sum !== 100) throw new Error('1997 分值合计 ' + sum + '（应 100）')
+  const secTitles = [...w.document.querySelectorAll('.sec-title')].map((el) => el.textContent || '')
+  if (!secTitles.some((s) => s.includes('计算与分析'))) throw new Error('第一节标题不是计算与分析题：' + secTitles[0])
+  // 6 张卷面题图（一/二/三/四/五/七）走 SVG 外壳
+  const figs = w.document.querySelectorAll('.figblock svg').length
+  if (figs < 6) throw new Error('试卷页题图只有 ' + figs + ' 张（应 6）')
+  const kx = w.document.querySelectorAll('.katex-error').length
+  if (kx) throw new Error('katex-error ' + kx + ' 处')
+  if ((w.__vueErrors || []).length) throw new Error('Vue 错误: ' + w.__vueErrors[0])
+  w.close()
+})
+
+await step('练习页1997：大题（五 OOK）显示解析 → 配图 → 自评', async () => {
+  const w = await openPage('/practice?y=1997&type=big&id=1997-五', 'prac97')
+  const b = btnByText(w, '显示解析') || btnByText(w, '查看解析')
+  if (!b) throw new Error('找不到「显示/查看解析」按钮')
+  click(w, b)
+  await sleep(240)
+  if (!w.document.querySelector('.ans')) throw new Error('没有渲染解析块 .ans')
+  // 五 解析在 (1) 原位插 q5ht（匹配滤波波形）SVG 答案图
   const figs = w.document.querySelectorAll('.figblock svg').length
   if (figs < 1) throw new Error('解析配图只有 ' + figs + ' 张（应 ≥1）')
   const judge = btnByText(w, '会')

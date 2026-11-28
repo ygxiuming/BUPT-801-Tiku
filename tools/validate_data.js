@@ -78,6 +78,9 @@ require('../data/questions/2007/answer.js');
 require('../data/images/2006/_index.js');
 require('../data/questions/2006/paper.js');
 require('../data/questions/2006/answer.js');
+require('../data/images/1997/_index.js');
+require('../data/questions/1997/paper.js');
+require('../data/questions/1997/answer.js');
 
 // KaTeX 单一来源：server 的 npm 依赖（app/ 是 ESM 包，require 其下 .js 会按 ESM 加载失败）。
 // module.paths.unshift(项目根) 后用裸说明符：require(变量)/路径字面量 .. 会被 Mimosa 拦。
@@ -151,7 +154,9 @@ const EXPECT = {
   2007: { big: 26, score: 150 },
   // 2006 原卷：一 选择填空题（16 空 × 1 分 = 16 分，共用 (a)~(z) 26 项选项池，8 段 sec:0 的 big 题、
   //            score=各段空数）+ 二～十二（12×10 + 14 = 134 分）= 150 分；big 计 8 段 + 11 = 19
-  2006: { big: 19, score: 150 }
+  2006: { big: 19, score: 150 },
+  // 1997 原卷：全卷 7 道大题（12+12+12+12+23+16+13 = 100 分），无选择填空节，允许用计算器
+  1997: { big: 7, score: 100 }
 };
 
 // ---------------- KaTeX ----------------
@@ -343,6 +348,7 @@ for (const year of Object.keys(B.papers).sort()) {
   });
   Object.keys(figs).forEach((k) => { if (!usedFigs.has(k)) warns.push(`${year}: 图 ${k} 未被任何题目引用`); });
 }
+
 
 // ---------------- 数值抽查（答案正确性核心数值） ----------------
 function approx(a, b, eps) { return Math.abs(a - b) <= (eps || 1e-9); }

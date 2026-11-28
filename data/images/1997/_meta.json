@@ -1,0 +1,13 @@
+{
+  "q1split": { "q": "一", "kind": "paper", "desc": "白噪声并行两支路 H1/H2 线性网络框图" },
+  "q2ssb": { "q": "二", "kind": "paper", "desc": "Weaver 型单边带调制器（两路正交混频+LPF+W）" },
+  "q3fm": { "q": "三", "kind": "paper", "desc": "窄带调频经倍频器1/倍频器2与混频的宽带调频链路" },
+  "q4tdm": { "q": "四", "kind": "paper", "desc": "12 路音频 LPF-抽样-时分复用-量化-编码链路" },
+  "q5ook": { "q": "五", "kind": "paper", "desc": "OOK 相干接收框图与三角波 x(t) 波形" },
+  "q7pr": { "q": "七", "kind": "paper", "desc": "第一类部分响应系统框图（预编码+相关编码+理想低通）" },
+  "q5ht": { "q": "五", "kind": "answer", "desc": "匹配滤波器冲激响应 h(t)=x(T−t) 三角波形" },
+  "q6mod": { "q": "六", "kind": "answer", "desc": "QPSK 调制器原理框图（串并变换+两路正交混频）" },
+  "q6psd": { "q": "六", "kind": "answer", "desc": "调制框图 A/B/C/D 四点功率谱密度" },
+  "q6bpsd": { "q": "六", "kind": "answer", "desc": "奈奎斯特带通滤波后的 QPSK 功率谱（带宽 Rb/2）" },
+  "q6demod": { "q": "六", "kind": "answer", "desc": "QPSK 相干解调器框图（积分清零+判决+并串变换）" }
+}
