@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1948" height="782" viewBox="0 0 1948 782" font-family="Times New Roman">
+<rect width="1948" height="782" fill="white"/>
+<polyline points="162.15,494.45 1895.56,494.86" fill="none" stroke="#000000" stroke-width="5.175000000000001" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="161.32,746.99 161.73,39.46" fill="none" stroke="#000000" stroke-width="5.175000000000001" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="167.11,280.41 285.10,280.41 285.10,706.00 403.51,706.00 403.51,280.41 508.25,280.41 508.25,706.00 639.90,706.00 639.90,280.41 757.89,280.41 757.89,706.00 994.70,706.00 994.70,280.41 1112.69,280.41 1112.69,706.00 1231.09,706.00 1231.09,280.41 1467.49,280.41 1467.49,706.00 1703.88,706.00 1703.88,280.41 1821.87,280.41" fill="none" stroke="#000000" stroke-width="5.175000000000001" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="88.45" y="305.66" font-size="83.37270126342774" font-weight="normal" font-style="italic" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">A</text>
+<text x="36.70" y="305.66" font-size="83.54244146347047" font-weight="normal" font-style="normal" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="DejaVu Sans">+</text>
+<text x="81.42" y="705.59" font-size="83.37270126342774" font-weight="normal" font-style="italic" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">A</text>
+<text x="30.91" y="705.59" font-size="83.54244146347047" font-weight="normal" font-style="normal" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="DejaVu Sans">−</text>
+<text x="49.12" y="532.95" font-size="90.84263877868653" font-weight="normal" font-style="normal" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">0</text>
+<polyline points="403.92,44.02 403.92,280.41" fill="none" stroke="#000000" stroke-width="5.175000000000001" stroke-linejoin="round" stroke-linecap="butt" stroke-dasharray="15.53 20.70"/>
+<polyline points="640.32,44.02 640.73,280.41" fill="none" stroke="#000000" stroke-width="5.175000000000001" stroke-linejoin="round" stroke-linecap="butt" stroke-dasharray="15.53 20.70"/>
+<polyline points="876.71,44.02 877.12,280.41" fill="none" stroke="#000000" stroke-width="5.175000000000001" stroke-linejoin="round" stroke-linecap="butt" stroke-dasharray="15.53 20.70"/>
+<polyline points="1113.10,44.02 1113.52,280.41" fill="none" stroke="#000000" stroke-width="5.175000000000001" stroke-linejoin="round" stroke-linecap="butt" stroke-dasharray="15.53 20.70"/>
+<polyline points="1349.50,44.02 1349.91,280.41" fill="none" stroke="#000000" stroke-width="5.175000000000001" stroke-linejoin="round" stroke-linecap="butt" stroke-dasharray="15.53 20.70"/>
+<polyline points="1585.89,44.02 1586.31,280.41" fill="none" stroke="#000000" stroke-width="5.175000000000001" stroke-linejoin="round" stroke-linecap="butt" stroke-dasharray="15.53 20.70"/>
+<polyline points="1821.46,44.02 1821.87,280.41" fill="none" stroke="#000000" stroke-width="5.175000000000001" stroke-linejoin="round" stroke-linecap="butt" stroke-dasharray="15.53 20.70"/>
+<text x="238.74" y="224.52" font-size="90.84263877868653" font-weight="normal" font-style="normal" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">1</text>
+<text x="284.28" y="224.52" font-size="90.84263877868653" font-weight="normal" font-style="normal" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">0</text>
+<text x="486.31" y="217.90" font-size="90.84263877868653" font-weight="normal" font-style="normal" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">1</text>
+<text x="531.85" y="217.90" font-size="90.84263877868653" font-weight="normal" font-style="normal" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">0</text>
+<text x="722.70" y="217.90" font-size="90.84263877868653" font-weight="normal" font-style="normal" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">1</text>
+<text x="768.24" y="217.90" font-size="90.84263877868653" font-weight="normal" font-style="normal" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">0</text>
+<text x="1431.88" y="217.90" font-size="90.84263877868653" font-weight="normal" font-style="normal" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">1</text>
+<text x="1477.42" y="217.90" font-size="90.84263877868653" font-weight="normal" font-style="normal" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">0</text>
+<text x="956.61" y="217.90" font-size="90.84263877868653" font-weight="normal" font-style="normal" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">0</text>
+<text x="1002.15" y="217.90" font-size="90.84263877868653" font-weight="normal" font-style="normal" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">1</text>
+<text x="1193.00" y="224.52" font-size="90.84263877868653" font-weight="normal" font-style="normal" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">0</text>
+<text x="1238.54" y="224.52" font-size="90.84263877868653" font-weight="normal" font-style="normal" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">1</text>
+<text x="1660.41" y="224.52" font-size="90.84263877868653" font-weight="normal" font-style="normal" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">0</text>
+<text x="1705.94" y="224.52" font-size="90.84263877868653" font-weight="normal" font-style="normal" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">1</text>
+<text x="260.68" y="127.64" font-size="90.95235300064087" font-weight="normal" font-style="normal" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">1</text>
+<text x="507.01" y="127.64" font-size="90.95235300064087" font-weight="normal" font-style="normal" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">1</text>
+<text x="743.41" y="127.64" font-size="90.95235300064087" font-weight="normal" font-style="normal" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">1</text>
+<text x="977.73" y="127.23" font-size="90.95235300064087" font-weight="normal" font-style="normal" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">0</text>
+<text x="1213.71" y="112.32" font-size="90.95235300064087" font-weight="normal" font-style="normal" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">0</text>
+<text x="1452.59" y="112.32" font-size="90.95235300064087" font-weight="normal" font-style="normal" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">1</text>
+<text x="1681.12" y="112.32" font-size="90.95235300064087" font-weight="normal" font-style="normal" fill="#000000" text-anchor="start" dominant-baseline="auto" font-family="Times New Roman">0</text>
+</svg>

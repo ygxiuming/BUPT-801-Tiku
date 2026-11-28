@@ -35,6 +35,9 @@ const ROUTES = [
   ['/paper/2005', '试卷页2005'],
   ['/practice?y=2005', '练习页2005'],
   ['/exam?y=2005', '考试页2005'],
+  ['/paper/2004', '试卷页2004'],
+  ['/practice?y=2004', '练习页2004'],
+  ['/exam?y=2004', '考试页2004'],
   ['/paper/2021', '试卷页2021'],
   ['/practice?y=2021', '练习页2021'],
   ['/exam?y=2021', '考试页2021'],
@@ -878,6 +881,55 @@ await step('练习页2005：大题（六 匹配滤波）显示解析 → h(t) �
   // 六(1) 解析配 q6ht 波形 SVG 答案图
   const figs = w.document.querySelectorAll('.figblock svg').length
   if (figs < 1) throw new Error('解析配图只有 ' + figs + ' 张（应 ≥1）')
+  const judge = btnByText(w, '会')
+  if (!judge) throw new Error('大题自评按钮（会/模糊/不会）没出现')
+  click(w, judge)
+  await sleep(120)
+  if ((w.__vueErrors || []).length) throw new Error('Vue 错误: ' + w.__vueErrors[0])
+  w.close()
+})
+
+// 2004 与 2005 同卷型：一、填空题（16 空 sec:0 big）+ 二、选择填空题（14 空 sec:1，选项池 (a)~(u)
+// 21 项在二-1 题干开头，随题干内联渲染）+ 三～十二（各 12 分，十一 无小问）。
+// 题图 5 张全矢量重绘 SVG；解析配图 12 张走 [[fig:]] 原位插入。
+await step('试卷页2004：填空分节 + 题干内选项池表格 + SVG 题图全部渲染', async () => {
+  const w = await openPage('/paper/2004', 'paper04')
+  const data = (w.BUPT801 && w.BUPT801.papers && w.BUPT801.papers['2004'].questions) || []
+  const big0 = data.filter((q) => q.type === 'big' && q.sec === 0)
+  if (big0.length !== 10) throw new Error('填空题（sec:0）段数 ' + big0.length + '（应 10）')
+  const blankSum0 = big0.reduce((s, q) => s + q.score, 0)
+  if (blankSum0 !== 16) throw new Error('填空题分值合计 ' + blankSum0 + '（应 16）')
+  const fill = data.filter((q) => q.num && q.num.startsWith('二-'))
+  if (fill.length !== 6 || fill.reduce((s, q) => s + q.score, 0) !== 14) {
+    throw new Error('选择填空段数/分值不对：' + fill.length)
+  }
+  const secTitles = [...w.document.querySelectorAll('.sec-title')].map((el) => el.textContent || '')
+  if (!secTitles[0].includes('填空题')) throw new Error('第一节标题不是填空题：' + secTitles[0])
+  if (!secTitles[1].includes('选择填空')) throw new Error('第二节标题不含选择填空：' + secTitles[1])
+  // 二-1 题干开头的选项池表格（21 项 (a)~(u)）内联渲染成真表格
+  const poolTable = w.document.querySelector('.md-table')
+  if (!poolTable) throw new Error('二-1 题干里的选项池表格没渲染成 .md-table')
+  const poolRows = poolTable.querySelectorAll('tbody tr').length
+  if (poolRows < 7) throw new Error('选项池表格行数 ' + poolRows + '（应 7）')
+  // 5 张卷面题图（五/六/八/九/十）走 SVG 外壳
+  const figs = w.document.querySelectorAll('.figblock svg').length
+  if (figs < 5) throw new Error('试卷页题图只有 ' + figs + ' 张（应 5）')
+  const kx = w.document.querySelectorAll('.katex-error').length
+  if (kx) throw new Error('katex-error ' + kx + ' 处')
+  if ((w.__vueErrors || []).length) throw new Error('Vue 错误: ' + w.__vueErrors[0])
+  w.close()
+})
+
+await step('练习页2004：大题（四 分相码）显示解析 → 三张配图渲染 → 自评', async () => {
+  const w = await openPage('/practice?y=2004&type=big&id=2004-四', 'prac04')
+  const b = btnByText(w, '显示解析') || btnByText(w, '查看解析')
+  if (!b) throw new Error('找不到「显示/查看解析」按钮')
+  click(w, b)
+  await sleep(240)
+  if (!w.document.querySelector('.ans')) throw new Error('没有渲染解析块 .ans')
+  // 四 解析配 q4wave / q4clock / q4wavefm 三张 SVG 答案图
+  const figs = w.document.querySelectorAll('.figblock svg').length
+  if (figs < 3) throw new Error('解析配图只有 ' + figs + ' 张（应 ≥3）')
   const judge = btnByText(w, '会')
   if (!judge) throw new Error('大题自评按钮（会/模糊/不会）没出现')
   click(w, judge)

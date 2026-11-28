@@ -1,0 +1,19 @@
+{
+  "q5recv": { "q": "五", "kind": "paper", "desc": "4PAM 最佳接收框图（相关器+判决）" },
+  "q6sys": { "q": "六", "kind": "paper", "desc": "冲激序列通过 H(f)=1+cos2πfT 系统框图" },
+  "q8pcm": { "q": "八", "kind": "paper", "desc": "两路 PCM–TDM–8PSK 传输框图" },
+  "q9fsk": { "q": "九", "kind": "paper", "desc": "2FSK 最佳解调框图（相关器对+判决）" },
+  "q10enc": { "q": "十", "kind": "paper", "desc": "卷积编码器+电平变换+16QAM 调制框图" },
+  "q3demod": { "q": "三", "kind": "answer", "desc": "正交载波复用相干解调框图（NBF−90° 供载波）" },
+  "q4wave": { "q": "四", "kind": "answer", "desc": "1110010 数字分相码（Manchester）波形图" },
+  "q4clock": { "q": "四", "kind": "answer", "desc": "分相码时钟提取框图（微分–整流–窄带滤波–二分频）" },
+  "q4wavefm": { "q": "四", "kind": "answer", "desc": "时钟提取各点波形（微分/整流/线谱分量/二分频）" },
+  "q5dec": { "q": "五", "kind": "answer", "desc": "4PAM MAP 最佳判决域划分（D1~D4）" },
+  "q8psd": { "q": "八", "kind": "answer", "desc": "C 点 8PSK 功率谱密度（主瓣 ±28kHz）" },
+  "q10trellis": { "q": "十", "kind": "answer", "desc": "(2,1,2) 卷积码网格图（状态 b1b2）" },
+  "q10psdA": { "q": "十", "kind": "answer", "desc": "A 点功率谱（2Mbps 单极性 NRZ，含直流线谱）" },
+  "q10psdB": { "q": "十", "kind": "answer", "desc": "B 点功率谱（4Mbps 单极性 NRZ，含直流线谱）" },
+  "q10psdC": { "q": "十", "kind": "answer", "desc": "C 点功率谱（4Mbps 双极性 NRZ，无直流线谱）" },
+  "q10psdD": { "q": "十", "kind": "answer", "desc": "D 点 16QAM 功率谱（1MBaud，带通 fc=800MHz）" },
+  "q11dqpsk": { "q": "十一", "kind": "answer", "desc": "DQPSK 最佳频带传输系统框图（α=0.5，800MHz）" }
+}
