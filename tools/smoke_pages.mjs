@@ -110,6 +110,9 @@ const ROUTES = [
   ['/paper/1997', '试卷页1997'],
   ['/practice?y=1997', '练习页1997'],
   ['/exam?y=1997', '考试页1997'],
+  ['/paper/2002', '试卷页2002'],
+  ['/practice?y=2002', '练习页2002'],
+  ['/exam?y=2002', '考试页2002'],
   ['/paper/2012', '试卷页2012'],
   ['/practice?y=2012', '练习页2012'],
   ['/exam?y=2012', '考试页2012'],
@@ -1126,6 +1129,61 @@ await step('练习页1997：大题（五 OOK）显示解析 → 配图 → 自�
   if (!judge) throw new Error('大题自评按钮（会/模糊/不会）没出现')
   click(w, judge)
   await sleep(120)
+  if ((w.__vueErrors || []).length) throw new Error('Vue 错误: ' + w.__vueErrors[0])
+  w.close()
+})
+
+// 2002：两节卷面——一 填空题（14 空，sec:0 的 9 段 big）+ 二～九（8 道大题，86 分）= 100 分，无选择题；
+// 题图 3 张 + 解析配图 6 张全部为矢量重绘 SVG。
+await step('试卷页2002：两节版式（填空题 + 计算与分析题）+ 9 张 SVG 全部渲染', async () => {  const w = await openPage('/paper/2002', 'paper02')
+  const p = (w.BUPT801 && w.BUPT801.papers && w.BUPT801.papers['2002']) || null
+  if (!p) throw new Error('没有 2002 试卷数据')
+  const data = p.questions
+  if (data.length !== 17) throw new Error('2002 题数 ' + data.length + '（应 17）')
+  const sum = data.reduce((s, q) => s + (q.score || 0), 0)
+  if (sum !== 100) throw new Error('2002 分值合计 ' + sum + '（应 100）')
+  const blanks = data.filter((q) => q.sec === 0).reduce((s, q) => s + (q.score || 0), 0)
+  if (blanks !== 14) throw new Error('2002 填空空数 ' + blanks + '（应 14）')
+  const secTitles = [...w.document.querySelectorAll('.sec-title')].map((el) => el.textContent || '')
+  if (secTitles.length !== 2) throw new Error('2002 节标题 ' + secTitles.length + ' 个（应 2）：' + secTitles.join(' | '))
+  // 试卷页连同解析一起渲染：题图 3 张 + 解析配图 6 张 = 9 张 SVG
+  const figs = w.document.querySelectorAll('.figblock svg').length
+  if (figs < 9) throw new Error('试卷页图件 ' + figs + ' 张（应 9：题图 3 + 解析图 6）')
+  const kx = w.document.querySelectorAll('.katex-error').length
+  if (kx) throw new Error('katex-error ' + kx + ' 处')
+  if ((w.__vueErrors || []).length) throw new Error('Vue 错误: ' + w.__vueErrors[0])
+  w.close()
+})
+
+await step('练习页2002：大题（八 QPSK 收发）显示解析 → 三张配图原位内联 → 自评', async () => {
+  const w = await openPage('/practice?y=2002&type=big&id=2002-八', 'prac02')
+  const b = btnByText(w, '显示解析') || btnByText(w, '查看解析')
+  if (!b) throw new Error('找不到「显示/查看解析」按钮')
+  click(w, b)
+  await sleep(240)
+  if (!w.document.querySelector('.ans')) throw new Error('没有渲染解析块 .ans')
+  // 八 解析原位插入 q8tx（发送框图）、q8psd（各点功率谱）、q8rx（接收框图）三张 SVG
+  const figs = w.document.querySelectorAll('.figblock svg').length
+  if (figs !== 3) throw new Error('解析配图 ' + figs + ' 张（应 3）')
+  const kx = w.document.querySelectorAll('.katex-error').length
+  if (kx) throw new Error('katex-error ' + kx + ' 处')
+  const judge = btnByText(w, '会')
+  if (!judge) throw new Error('大题自评按钮（会/模糊/不会）没出现')
+  click(w, judge)
+  await sleep(120)
+  if ((w.__vueErrors || []).length) throw new Error('Vue 错误: ' + w.__vueErrors[0])
+  w.close()
+})
+
+await step('练习页2002：填空小题（一-05 奈奎斯特速率）解析公式渲染', async () => {
+  const w = await openPage('/practice?y=2002&type=big&id=2002-一-05', 'prac02f')
+  const b = btnByText(w, '显示解析') || btnByText(w, '查看解析')
+  if (!b) throw new Error('找不到「显示/查看解析」按钮')
+  click(w, b)
+  await sleep(240)
+  const kx = w.document.querySelectorAll('.katex').length
+  if (kx < 6) throw new Error('解析区公式只有 ' + kx + ' 处')
+  if (w.document.querySelectorAll('.katex-error').length) throw new Error('填空解析有 katex-error')
   if ((w.__vueErrors || []).length) throw new Error('Vue 错误: ' + w.__vueErrors[0])
   w.close()
 })
