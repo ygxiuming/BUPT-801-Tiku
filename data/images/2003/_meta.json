@@ -1,0 +1,15 @@
+{
+  "q3ami": { "q": "题二", "kind": "paper", "desc": "半占空归零 AMI 码功率谱密度四个备选图（A~D，即选项 A~D）" },
+  "q5nyq": { "q": "题二", "kind": "paper", "desc": "2400 Baud 无码间干扰的 H(f) 四个备选图（A 矩形 / B V 形 / C 三角 / D α=0.5 升余弦）" },
+  "q4nb": { "q": "题四", "kind": "paper", "desc": "白高斯噪声→理想带通 H₁(f)→×2cos2πf_c t→理想低通 H₂(f) 相干解调框图（A 点为 n(t)）" },
+  "q7mf": { "q": "题七", "kind": "paper", "desc": "匹配滤波器最佳接收框图（s_i(t)+n(t)→h(t)→T_b 抽样→判决）" },
+  "q8isi": { "q": "题八", "kind": "paper", "desc": "非理想基带传输系统框图（Σaₙδ(t−nT_s)→叠加高斯白噪声→h(t)→t=kT_s 抽样）" },
+  "q9fsk": { "q": "题九", "kind": "paper", "desc": "2FSK 非相干解调框图（BPF1/BPF2→包络检波→抽样→联合判决，A/B/C/D 四点）" },
+  "q11pcm": { "q": "题十一", "kind": "paper", "desc": "五路话音 A 律 13 折线 PCM→时分复用→MPAM→频谱成形→基带信道框图（A/B/C/D 四点）" },
+  "q4psdn": { "q": "题四", "kind": "answer", "desc": "A 点带通噪声 n(t) 的双边功率谱密度 Pn(f)（带宽 B、中心 ±f_c）" },
+  "q4psdy": { "q": "题四", "kind": "answer", "desc": "相干解调输出 y(t) 的双边功率谱密度 Py(f)（带宽 B/2）" },
+  "q6sync": { "q": "题六", "kind": "answer", "desc": "符号同步提取原理框图（双极性半占空 RZ 信号→全波整流→窄带滤波→时钟输出）" },
+  "q10qpsk": { "q": "题十", "kind": "answer", "desc": "电话信道 2400 bps QPSK 最佳频带传输系统框图（α=1 根升余弦，1800 Hz 载波，载波提取+位定时）" },
+  "q11psdC": { "q": "题十一", "kind": "answer", "desc": "C 点 M 进制 PAM 符号序列的双边功率谱密度（主瓣 ±64 kHz）" },
+  "q11psdD": { "q": "题十一", "kind": "answer", "desc": "D 点 α=1 根升余弦成形后的双边功率谱密度（限带 64 kHz）" }
+}

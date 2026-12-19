@@ -87,6 +87,9 @@ require('../data/questions/2005/answer.js');
 require('../data/images/2004/_index.js');
 require('../data/questions/2004/paper.js');
 require('../data/questions/2004/answer.js');
+require('../data/images/2003/_index.js');
+require('../data/questions/2003/paper.js');
+require('../data/questions/2003/answer.js');
 
 // KaTeX 单一来源：server 的 npm 依赖（app/ 是 ESM 包，require 其下 .js 会按 ESM 加载失败）。
 // module.paths.unshift(项目根) 后用裸说明符：require(变量)/路径字面量 .. 会被 Mimosa 拦。
@@ -153,6 +156,12 @@ const EXPECT = {
   //            + 二 选择填空题（14 空 × 1 分，6 段 sec:1 的 big 题、共用 (a)~(u) 21 项选项池，score=各段空数）
   //            + 三～十二（各 12 分 = 120 分，十一 无小问）= 150 分；无 A/B/C/D 四键选择题
   2004: { big: 26, score: 150 },
+  // 2003 原卷：一 填空题（10 空 × 1 分 = 10 分，6 段 sec:0 的 big 题、score=各段空数）
+  //            + 二 选择题（5 题 × 2 分 = 10 分，A/B/C/D 四选一，归 sections[1]（id choice、perBlank 2），
+  //            每题自带 score:2；二-3/二-5 的四个选项各是一张图）+ 三～十二（12/14/12/12/14/16/14/12/12/12 = 130 分，
+  //            十二原卷未印分值、按总分 150 反推 12 分）= 150 分；全库首个「填空 + 选择 + 大题」三节卷面
+  //            （sections[2] 无名，卷面不出标题），故 big 计 6 段 + 10 = 16
+  2003: { choice: 5, big: 16, score: 150 },
   // 2010 原卷：一 选择填空题（20 空 × 1 分 = 20 分，共用 (a)~(Y) 选项池，12 段 sec:0 的 big 题、
   //            score=各段空数）+ 二～十一（15/14/13/12/12/18/9/12/12/13 = 130 分）= 150 分；无 A/B/C/D 四键选择题
   2010: { big: 22, score: 150 },

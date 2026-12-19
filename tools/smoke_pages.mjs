@@ -38,6 +38,9 @@ const ROUTES = [
   ['/paper/2004', '试卷页2004'],
   ['/practice?y=2004', '练习页2004'],
   ['/exam?y=2004', '考试页2004'],
+  ['/paper/2003', '试卷页2003'],
+  ['/practice?y=2003', '练习页2003'],
+  ['/exam?y=2003', '考试页2003'],
   ['/paper/2021', '试卷页2021'],
   ['/practice?y=2021', '练习页2021'],
   ['/exam?y=2021', '考试页2021'],
@@ -930,6 +933,111 @@ await step('练习页2004：大题（四 分相码）显示解析 → 三张配�
   // 四 解析配 q4wave / q4clock / q4wavefm 三张 SVG 答案图
   const figs = w.document.querySelectorAll('.figblock svg').length
   if (figs < 3) throw new Error('解析配图只有 ' + figs + ' 张（应 ≥3）')
+  const judge = btnByText(w, '会')
+  if (!judge) throw new Error('大题自评按钮（会/模糊/不会）没出现')
+  click(w, judge)
+  await sleep(120)
+  if ((w.__vueErrors || []).length) throw new Error('Vue 错误: ' + w.__vueErrors[0])
+  w.close()
+})
+
+// 2003 是全库首个三节卷面：一、填空题（10 空，sec:0 的 6 段 big）→ 二、选择题（5 题 × 2 分，A/B/C/D，
+// 二-3/二-5 的四个选项是四联图）→ 三～十二（第三节无名，不出标题）。两节卷面里选择题组是排在
+// 第一节标题之下的，这里钉死三节版式的落位顺序、分值与图件。
+await step('试卷页2003：三节版式（填空→二、选择题→大题）+ 题干表格 + 四联图选项', async () => {
+  const w = await openPage('/paper/2003', 'paper03')
+  const p = (w.BUPT801 && w.BUPT801.papers && w.BUPT801.papers['2003']) || null
+  if (!p) throw new Error('没有 2003 试卷数据')
+  if ((p.sections || []).length !== 3) throw new Error('2003 sections 数 ' + p.sections.length + '（应 3）')
+  const data = p.questions
+  const choice = data.filter((q) => q.type === 'choice')
+  const big0 = data.filter((q) => q.type === 'big' && q.sec === 0)
+  const big1 = data.filter((q) => q.type === 'big' && q.sec !== 0)
+  if (choice.length !== 5 || choice.reduce((s, q) => s + (q.score || 0), 0) !== 10) throw new Error('选择题数/分值不对：' + choice.length)
+  if (big0.length !== 6 || big0.reduce((s, q) => s + q.score, 0) !== 10) throw new Error('填空题段数/分值不对：' + big0.length)
+  if (big1.length !== 10 || big1.reduce((s, q) => s + q.score, 0) !== 130) throw new Error('大题数/分值不对：' + big1.length)
+  const d = w.document
+  const secTitles = [...d.querySelectorAll('.sec-title')].map((el) => el.textContent || '')
+  // 第三节无名：卷面只有「一、填空题」「二、选择题」两个节标题
+  if (secTitles.length !== 2) throw new Error('三节卷面应出 2 个节标题（第三节无名），实际 ' + secTitles.length + '：' + secTitles.join(' / '))
+  if (!secTitles[0].includes('填空题') || !secTitles[0].includes('每空1分')) throw new Error('第一节标题不对：' + secTitles[0])
+  if (!secTitles[1].includes('二、选择题') || !secTitles[1].includes('每空2分，共10分')) throw new Error('第二节标题不对：' + secTitles[1])
+  // DOM 顺序：6 道填空小题 → 「二、选择题」标题 → 5 个选择题组 → 第三题…
+  const sec1 = d.getElementById('sec-1')
+  if (!sec1) throw new Error('没有 #sec-1（二、选择题）标题')
+  const after = (a, b) => !!(a.compareDocumentPosition(b) & 4) // Node.DOCUMENT_POSITION_FOLLOWING：b 在 a 之后
+  const bigqs = [...d.querySelectorAll('.bigq')]
+  if (bigqs.length !== 16) throw new Error('大题块数 ' + bigqs.length + '（应 16）')
+  big0.forEach((q, i) => { if (after(sec1, bigqs[i])) throw new Error('填空小题 ' + (i + 1) + ' 排到了「二、选择题」之后') })
+  const groups = [...d.querySelectorAll('.qgroup')]
+  if (groups.length !== 5) throw new Error('选择题组数 ' + groups.length + '（应 5）')
+  groups.forEach((g, i) => { if (!after(sec1, g)) throw new Error('选择题组 ' + (i + 1) + ' 不在「二、选择题」标题之下') })
+  if (!after(groups[4], bigqs[6])) throw new Error('第三题没有排在选择题组之后')
+  const qn = groups.map((g) => ((g.querySelector('.qnr') || {}).textContent || '').trim())
+  if (qn.join('') !== '1．2．3．4．5．') throw new Error('选择题题号不对：' + qn.join(' '))
+  const q3 = d.getElementById('q-三')
+  if (!q3 || !(((q3.querySelector('.qnum') || {}).textContent || '').trim().startsWith('第三题'))) throw new Error('没有「第三题」块（第三节无名时大题直接编号）')
+  // 二-3 / 二-5：四联图挂在题干与选项表之间，选项文字是「图 A」~「图 D」
+  ;[[2, 3], [4, 5]].forEach(([gi, no]) => {
+    const g = groups[gi]
+    if (!g.querySelector('.figblock svg')) throw new Error('二-' + no + ' 没渲染四联图选项')
+    const cells = [...g.querySelectorAll('.opt-table td')].map((td) => td.textContent.replace(/\s+/g, ''))
+    if (cells.join('|') !== '(A)图A|(B)图B|(C)图C|(D)图D') throw new Error('二-' + no + ' 选项不是「图 A」~「图 D」：' + cells.join('|'))
+  })
+  // 三 题干里的编码规则表渲染成真表格
+  const md = d.querySelectorAll('table.md-table').length
+  if (md < 1) throw new Error('三 题干里的表格没渲染成 .md-table')
+  // 题图 7 张（二-3/二-5/四/七/八/九/十一）在题干位，解析内联图 6 张在 .ans 里
+  const stemFigs = [...d.querySelectorAll('.figblock svg')].filter((s) => !s.closest('.ans')).length
+  if (stemFigs !== 7) throw new Error('题干位题图 ' + stemFigs + ' 张（应 7）')
+  const ansFigs = [...d.querySelectorAll('.ans .figblock svg')].length
+  if (ansFigs !== 6) throw new Error('解析内联图 ' + ansFigs + ' 张（应 6）')
+  // 目录：一、填空题 → 填空小题 → 二、选择题 → 第三题…（锚点都能找到）
+  const tocLabels = [...d.querySelectorAll('.toc a')].map((a) => a.textContent.replace(/\s+/g, ''))
+  const i1 = tocLabels.findIndex((t) => t.startsWith('一、填空题'))
+  const iSub = tocLabels.findIndex((t) => t.startsWith('第1小题'))
+  const i2 = tocLabels.findIndex((t) => t.startsWith('二、选择题'))
+  const i3 = tocLabels.findIndex((t) => t.startsWith('第三题'))
+  if (!(i1 >= 0 && i1 < iSub && iSub < i2 && i2 < i3)) throw new Error('目录顺序不对：' + tocLabels.slice(0, 12).join(' / '))
+  const kx = d.querySelectorAll('.katex-error').length
+  if (kx) throw new Error('katex-error ' + kx + ' 处')
+  if ((w.__vueErrors || []).length) throw new Error('Vue 错误: ' + w.__vueErrors[0])
+  w.close()
+})
+
+await step('练习页2003：图选项选择题（二-3）四联图 + 「图 A~D」选项 → 选 A 查看解析判对', async () => {
+  const w = await openPage('/practice?y=2003&type=choice&id=2003-3', 'prac03c')
+  const d = w.document
+  if (!d.querySelector('.qcard')) throw new Error('没有题卡')
+  if (!d.querySelector('.qcard .figblock svg')) throw new Error('二-3 题卡没渲染四联图选项')
+  const cells = [...d.querySelectorAll('.qcard .opt-table td[data-k]')].map((td) => td.textContent.replace(/\s+/g, ''))
+  if (cells.join('|') !== '(A)图A|(B)图B|(C)图C|(D)图D') throw new Error('选项应为「图 A」~「图 D」：' + cells.join('|'))
+  click(w, d.querySelector('.qcard .opt-table td[data-k="A"]'))
+  await sleep(160)
+  const b = btnByText(w, '查看解析')
+  if (!b) throw new Error('找不到「查看解析」按钮')
+  click(w, b)
+  await sleep(240)
+  if (!d.querySelector('.qcard .ans')) throw new Error('没有渲染解析块 .ans')
+  if (!d.querySelector('.qcard .opt-table td.sel-right')) {
+    const tds = [...d.querySelectorAll('.qcard .opt-table td[data-k]')].map((td) => td.getAttribute('data-k') + ':' + (td.className || '-')).join(' ')
+    throw new Error('选 A 查看解析后没有标出正确项（二-3 答案 A）；选项格状态：' + tds)
+  }
+  if ((w.__vueErrors || []).length) throw new Error('Vue 错误: ' + w.__vueErrors[0])
+  w.close()
+})
+
+await step('练习页2003：大题（四）显示解析 → 两张功率谱配图内联渲染 → 自评', async () => {
+  const w = await openPage('/practice?y=2003&type=big&id=2003-四', 'prac03')
+  const b = btnByText(w, '显示解析') || btnByText(w, '查看解析')
+  if (!b) throw new Error('找不到「显示/查看解析」按钮')
+  click(w, b)
+  await sleep(240)
+  if (!w.document.querySelector('.ans')) throw new Error('没有渲染解析块 .ans')
+  // 四 解析配 q4psdn / q4psdy 两张 SVG 答案图（[[fig:]] 原位插入）
+  const figs = w.document.querySelectorAll('.ans .figblock svg').length
+  if (figs !== 2) throw new Error('解析内联图 ' + figs + ' 张（应 2）')
+  if (w.document.body.textContent.includes('[[fig:')) throw new Error('页面上漏出 [[fig:…]] 占位')
   const judge = btnByText(w, '会')
   if (!judge) throw new Error('大题自评按钮（会/模糊/不会）没出现')
   click(w, judge)
