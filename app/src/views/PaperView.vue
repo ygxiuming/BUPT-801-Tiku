@@ -112,15 +112,26 @@ export default {
       if (!p) return []
       const out = []
       const choice = p.questions.filter((q) => q.type === 'choice')
-      out.push({ id: 'sec-choice', label: '一、' + p.sections[0].name, note: choice.length ? choice.length + ' 空' : (this.big0.length || this.big1.length) + ' 题' })
-      // 1997 起存在单节卷面（全卷大题、无选择填空节）：无第二节就不出这条目录
-      if (p.sections[1]) out.push({ id: 'sec-big', label: '二、' + p.sections[1].name, note: this.big1.length + ' 题' })
+      // 2003 式三节卷面（一、填空题 → 二、选择题 → 第三节大题）：目录按卷面顺序出
+      // 「一、填空题 + 填空小题 → 二、选择题 →（第三节有名才出）」，与 bodyHtml 的分节一致
+      const three = p.sections.length >= 3
       // 小题号题（一-01…）目录里按原卷小题号展示，不再露出一-01 这种内部编号；
       // 用「第 N 小题」与第二节的「第二题」区分层级。
-      this.big0.forEach((q, i) => {
+      const blankEntries = () => this.big0.forEach((q, i) => {
         const sn = subNumOf(q.num)
         out.push({ id: 'q-' + q.num, label: '第 ' + (sn ? sn.n : i + 1) + ' 小题', note: q.score + ' 分', sub: true })
       })
+      if (three) {
+        out.push({ id: 'sec-0', label: '一、' + p.sections[0].name, note: this.big0.length + ' 题' })
+        blankEntries()
+        out.push({ id: 'sec-1', label: '二、' + p.sections[1].name, note: choice.length + ' 空' })
+        if (p.sections[2] && p.sections[2].name) out.push({ id: 'sec-2', label: '三、' + p.sections[2].name, note: this.big1.length + ' 题' })
+      } else {
+        out.push({ id: 'sec-choice', label: '一、' + p.sections[0].name, note: choice.length ? choice.length + ' 空' : (this.big0.length || this.big1.length) + ' 题' })
+        // 1997 起存在单节卷面（全卷大题、无选择填空节）：无第二节就不出这条目录
+        if (p.sections[1]) out.push({ id: 'sec-big', label: '二、' + p.sections[1].name, note: this.big1.length + ' 题' })
+        blankEntries()
+      }
       // 连续同前缀小题（判断题二-01…二-10、2009 三-1/三-2）先给一条组行再列小题
       this.bigRuns.forEach((run) => {
         if (run.prefix && run.items.length >= 2) {
@@ -178,6 +189,11 @@ export default {
       const fig = (key) => `<figure class="figblock">${figureSvg(this.year, key)}</figure>`
 
       let html = ''
+      // 选择题组与填空小题（q.sec=0 的 big）先各自攒成字串，落位由卷型决定：
+      // 两节卷面按原顺序「选择组 → 填空小题」紧跟第一节标题；2003 式三节卷面则是
+      // 「填空小题 → 二、选择题 标题 → 选择组」（见下方 three 分支）
+      let choiceHtml = ''
+      let big0Html = ''
       const c0 = p.sections[0]
       const choice = p.questions.filter((q) => q.type === 'choice')
       // 每空分值不能写死：2017 是 36 空 × 1.5 分 = 54 分，写死「每题1分」会与总分自相矛盾。
@@ -185,7 +201,10 @@ export default {
       // 1997 起存在单节卷面（全卷大题）：第一节标题不出现「每空」，也不抬选项池。
       const soloBig = p.sections.length === 1 && !choice.length && !this.big0.length
       const perBlank = c0.perBlank || 1
-      html += `<div class="sec-title" id="sec-choice">一、${c0.name}（${soloBig ? `共${c0.score}分` : `每空${perBlank}分，共${c0.score}分`}）</div>`
+      // 2003 式三节卷面：一、填空题 → 二、选择题（每空分值读 sections[1].perBlank）→ 第三节大题
+      // （第三节无名时不出标题，大题按原卷「三、四…」直接编号）。两节及以内的卷面不受影响。
+      const three = p.sections.length >= 3
+      html += `<div class="sec-title" id="${three ? 'sec-0' : 'sec-choice'}">一、${c0.name}（${soloBig ? `共${c0.score}分` : `每空${perBlank}分，共${c0.score}分`}）</div>`
       if (c0.intro) html += `<div class="sec-intro">${escHtml(c0.intro)}</div>`
       let i = 0
       let gIdx = 0   // 卷面题号＝选择题组的序号
@@ -214,9 +233,9 @@ export default {
         const extra = (bs.length > 1 || numLab !== blankLab) ? `<span class="qblk">空 ${blankLab}</span>` : ''
         // 行首写题号（悬挂缩进，折行后与正文左缘对齐），选项表前标空号——
         // 这样任取一段卷面都能读出「第几题、第几空」，不再靠范围徽标去猜
-        html += `<div class="qgroup"><div class="qline qn"><span class="qnr">${numLab}．</span>${extra}${stemHtml(g.stem || '')}</div>`
+        choiceHtml += `<div class="qgroup"><div class="qline qn"><span class="qnr">${numLab}．</span>${extra}${stemHtml(g.stem || '')}</div>`
         const gfig = cluster.find((cq) => cq.fig)
-        if (gfig) html += fig(gfig.fig)
+        if (gfig) choiceHtml += fig(gfig.fig)
         multi.forEach((o, k) => {
           // 优先用 oKey 反查这张表到底服务哪一空；查不到再按顺序/整组兜底
           const hit = cluster.filter((cq) => cq.oKey && g[cq.oKey] === o)
@@ -224,10 +243,10 @@ export default {
             : multi.length === cluster.length ? [cluster[k].blank] : bs
           // 一套选项服务多个空时写明「共用选项」：四张表连着排才分得清
           const tag = own.map((b) => `（${b}）`).join('') + (own.length > 1 ? '共用选项' : '选项')
-          html += optTable(o, tag)
+          choiceHtml += optTable(o, tag)
         })
-        cluster.forEach((cq) => { html += exp(cq) })
-        html += `</div>`
+        cluster.forEach((cq) => { choiceHtml += exp(cq) })
+        choiceHtml += `</div>`
         i = j
       }
       // 大题渲染：有小题号（一-01…）的按原卷小题号「1．（2分）」行内悬挂缩进紧凑排版；
@@ -256,8 +275,8 @@ export default {
           const shared = full.slice(0, tEnd + 14)
           const rest = full.slice(tEnd + 14)
           if (rest.trim() && !/class="blank"/.test(shared)) {
-            html += `<div class="sec-pool">${shared}</div>`
-            html += bigqOf(q0, subNumOf(q0.num).n, rest)
+            big0Html += `<div class="sec-pool">${shared}</div>`
+            big0Html += bigqOf(q0, subNumOf(q0.num).n, rest)
             poolHoisted = true
           }
         }
@@ -266,13 +285,23 @@ export default {
       this.big0.forEach((q, qi) => {
         if (poolHoisted && qi === 0) return   // 一-01 已随池子一起渲染
         const sn = subNumOf(q.num)
-        html += bigqOf(q, sn ? sn.n : null)
+        big0Html += bigqOf(q, sn ? sn.n : null)
       })
-      const s1 = p.sections[1]
-      // 单节卷面（1997：全卷大题）没有第二节，大题直接跟在第一节标题之下
-      if (s1) {
+      if (!three) html += choiceHtml
+      html += big0Html
+      const s1 = three ? p.sections[2] : p.sections[1]
+      if (three) {
+        // 三节卷面的第二节是选择题（2003「二、选择题(每空2分，共10分)」），标题格式同第一节
+        const c1 = p.sections[1]
+        html += `<div class="sec-title" id="sec-1">二、${c1.name}（每空${c1.perBlank || 1}分，共${c1.score}分）</div>`
+        if (c1.intro) html += `<div class="sec-intro">${escHtml(c1.intro)}</div>`
+        html += choiceHtml
+      }
+      // 单节卷面（1997：全卷大题）没有第二节，大题直接跟在第一节标题之下；
+      // 三节卷面的第三节无名时也不出标题（大题按原卷「三、四…」直接编号）
+      if (s1 && !(three && !s1.name)) {
         // 大题分值不一定均匀（如 2026 第二题 20 分、其余 15 分），标题只报总分
-        html += `<div class="sec-title" id="sec-big">二、${s1.name}（共${s1.score}分）</div>`
+        html += `<div class="sec-title" id="${three ? 'sec-2' : 'sec-big'}">${three ? '三' : '二'}、${s1.name}（共${s1.score}分）</div>`
         if (s1.intro) html += `<div class="sec-intro">${escHtml(s1.intro)}</div>`
       }
       this.bigRuns.forEach((run) => {

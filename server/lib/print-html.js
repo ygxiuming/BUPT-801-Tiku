@@ -12,8 +12,107 @@ function esc(s) {
 
 function M(s) { return renderMathInString(esc(s)) }
 
+/* ---------- 与试卷页（app/src/lib/data.js）同一套轻量 Markdown ----------
+   数据里只用到三种语法：行内 **粗体**、块级表格（连续 | a | b | 行，第二行 |---| 分隔）、
+   解析正文里单独一行的 [[fig:key]]。此前打印页只做转义+公式——成对星号、表格竖线和
+   [[fig:…]] 占位都原样漏在 PDF 里（2003 入库时补齐，同时修好此前各年）。 */
+const MD_ROW = /^\s*\|(.+)\|\s*$/
+const MD_SEP = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/
+const FIG_LINE = /^\s*\[\[fig:([\w-]+)\]\]\s*$/
+const isRow = (s) => typeof s === 'string' && MD_ROW.test(s)
+const isSep = (s) => isRow(s) && MD_SEP.test(s)
+
+// 先在整行上配对 **…**（全库公式内不含 **，同前端 inlineMd），再渲染公式
+function inlineMd(s) { return renderMathInString(esc(s).replace(/\*\*((?:[^*]|\*(?!\*))*)\*\*/g, '<strong>$1</strong>')) }
+
+function mdCells(line) {
+  let s = line.trim()
+  if (s.startsWith('|')) s = s.slice(1)
+  if (s.endsWith('|')) s = s.slice(0, -1)
+  return s.split('|').map((c) => c.trim())
+}
+
+function mdTable(head, rows) {
+  const th = head.map((c) => '<th>' + inlineMd(c) + '</th>').join('')
+  const tb = rows
+    .map((r) => '<tr>' + head.map((_, k) => '<td>' + inlineMd(r[k] || '') + '</td>').join('') + '</tr>')
+    .join('')
+  return '<div class="md-table-wrap"><table class="md-table"><thead><tr>' + th + '</tr></thead><tbody>' + tb + '</tbody></table></div>'
+}
+
+// 表格判定（同前端 stemHtml/mdBlocks）：本行与下一行都是表格行、且下一行是分隔行 → 表格头
+function tableAt(lines, i) {
+  return isRow(lines[i]) && isRow(lines[i + 1]) && isSep(lines[i + 1])
+}
+
+// 逐行切块：非表格行交给 lineFn 后用 sep 拼回；表格块（连续 | a | b | 行）渲染成真表格
+function mdLines(s, lineFn, sep) {
+  const lines = String(s == null ? '' : s).split('\n')
+  const out = []
+  let buf = []
+  const flush = () => {
+    if (!buf.length) return
+    out.push(buf.map(lineFn).join(sep))
+    buf = []
+  }
+  for (let i = 0; i < lines.length; i++) {
+    if (!tableAt(lines, i)) {
+      buf.push(lines[i])
+      continue
+    }
+    flush()
+    const head = mdCells(lines[i])
+    const rows = []
+    i += 1
+    while (i + 1 < lines.length && isRow(lines[i + 1])) {
+      i += 1
+      rows.push(mdCells(lines[i]))
+    }
+    out.push(mdTable(head, rows))
+  }
+  flush()
+  return out.join('')
+}
+
 function boldBlanks(s) {
-  return M(s).replace(/（(\d+)）/g, '（<strong class="blank">$1</strong>）')
+  return inlineMd(s).replace(/（(\d+)）/g, '（<strong class="blank">$1</strong>）')
+}
+
+// 单段文本（同前端 mdBlock）：段内 \n 变 <br>；写在一个元素里的多行表格也照样成表
+function blk(s) { return mdLines(s, inlineMd, '<br>') }
+// 题干 → HTML（同前端 stemHtml）：boldBlanks + 块级表格
+function stemMd(s) { return mdLines(s, boldBlanks, '\n') }
+
+// 解析正文 body 数组 → { html, hasFig }（同前端 mdBlocks）：单独一行 [[fig:key]] 原位出图
+// （hasFig 时末尾的 st.fig 不再重复出图）；表格行逐元素分开写时合成一个 .step-table，
+// 其余每个元素一个 .step-line（元素内部的多行表格由 blk 处理）
+function stepBody(year, body) {
+  const src = Array.isArray(body) ? body : [body]
+  const out = []
+  let hasFig = false
+  for (let i = 0; i < src.length; i++) {
+    const text = String(src[i] == null ? '' : src[i])
+    const fm = text.match(FIG_LINE)
+    if (fm) {
+      hasFig = true
+      out.push(`<figure class="figblock">${figSvg(year, fm[1])}</figure>`)
+      continue
+    }
+    if (tableAt(src, i)) {
+      const head = mdCells(src[i])
+      const rows = []
+      i += 2
+      while (i < src.length && isRow(src[i])) {
+        rows.push(mdCells(src[i]))
+        i += 1
+      }
+      i -= 1
+      out.push(`<div class="step-line step-table">${mdTable(head, rows)}</div>`)
+      continue
+    }
+    out.push(`<div class="step-line">${blk(text)}</div>`)
+  }
+  return { html: out.join(''), hasFig }
 }
 
 function optTable(o) {
@@ -77,22 +176,25 @@ function choiceExp(q) {
   const keys = ['A', 'B', 'C', 'D'].filter((k) => q.exp.opts && q.exp.opts[k])
   return `<div class="ans"><div class="ans-title">答案：<span class="ans-letter">${q.answer}</span>` +
     `<span class="ans-meta">${chapterName(q)}</span></div>` +
-    `<div class="ans-concl">${M(q.exp.concl)}</div><div class="ans-opts">` +
-    keys.map((k) => `<div class="opt-exp${k === q.answer ? ' right' : ''}"><b>(${k})</b>${M(q.exp.opts[k])}</div>`).join('') +
-    `</div>${q.exp.note ? `<div class="ans-note"><b>提示：</b>${M(q.exp.note)}</div>` : ''}</div>`
+    `<div class="ans-concl">${blk(q.exp.concl)}</div><div class="ans-opts">` +
+    keys.map((k) => `<div class="opt-exp${k === q.answer ? ' right' : ''}"><b>(${k})</b>${blk(q.exp.opts[k])}</div>`).join('') +
+    `</div>${q.exp.note ? `<div class="ans-note"><b>提示：</b>${blk(q.exp.note)}</div>` : ''}</div>`
 }
 
 function bigSol(year, q) {
-  const steps = (q.sol.steps || []).map((st) =>
-    `<details class="sol-step" open><summary>${M(st.q)}</summary><div class="step-body">` +
-    (st.body || []).map((x) => `<div class="step-line">${M(x)}</div>`).join('') +
-    (st.fig ? `<figure class="figblock">${figSvg(year, st.fig)}</figure>` : '') +
-    (st.ans ? `<div class="step-ans">${M(st.ans)}</div>` : '') +
-    `</div></details>`).join('')
+  const steps = (q.sol.steps || []).map((st) => {
+    // body 里单独一行 [[fig:key]] = 图插在这里（同前端 mdBlocks）；此时末尾的 st.fig 不再重复出图
+    const body = stepBody(year, st.body)
+    return `<details class="sol-step" open><summary>${M(st.q)}</summary><div class="step-body">` +
+    body.html +
+    (st.fig && !body.hasFig ? `<figure class="figblock">${figSvg(year, st.fig)}</figure>` : '') +
+    (st.ans ? `<div class="step-ans">${blk(st.ans)}</div>` : '') +
+    `</div></details>`
+  }).join('')
   return `<div class="ans"><div class="ans-title">参考解析<span class="ans-meta">${chapterName(q)}</span></div>` +
-    `<div class="ans-concl">${M(q.sol.intro)}</div>${steps}` +
-    `<div class="sol-summary"><b>答案汇总：</b>${M(q.sol.summary)}</div>` +
-    (q.sol.pitfalls ? `<div class="ans-note"><b>易错点：</b>${M(q.sol.pitfalls)}</div>` : '') +
+    `<div class="ans-concl">${blk(q.sol.intro)}</div>${steps}` +
+    `<div class="sol-summary"><b>答案汇总：</b>${blk(q.sol.summary)}</div>` +
+    (q.sol.pitfalls ? `<div class="ans-note"><b>易错点：</b>${blk(Array.isArray(q.sol.pitfalls) ? q.sol.pitfalls.join('\n') : q.sol.pitfalls)}</div>` : '') +
     `</div>`
 }
 
@@ -105,7 +207,7 @@ function subNumOf(num) {
 // 大题渲染：小题号题（2009~2014 一-xx/二-xx）按原卷小题号「1．（2分）」行内悬挂缩进；
 // 普通大题「第二题（20分）」。与 PaperView 的 bigqOf 同口径。
 function bigqHtml(year, q, n, stemStr) {
-  const stem = stemStr || boldBlanks(q.stem)
+  const stem = stemStr || stemMd(q.stem)
   const head = n != null
     ? `<div class="qline qn"><span class="qnr">${n}．</span>（${q.score}分）${stem}</div>`
     : `<div class="qnum">第${q.num}题（${q.score}分）</div><div class="stem">${stem}</div>`
@@ -137,10 +239,17 @@ function splitPoolStem(q) {
 function buildBody(year, withAnswers) {
   const p = B.papers[String(year)]
   let html = ''
+  // 选择题组与填空小题（q.sec=0 的 big）先各自攒成字串，落位由卷型决定（与 PaperView.bodyHtml 同步）：
+  // 两节卷面按原顺序「选择组 → 填空小题」紧跟第一节标题；2003 式三节卷面则是
+  // 「填空小题 → 二、选择题 标题 → 选择组」（见下方 three 分支）
+  let choiceHtml = ''
+  let big0Html = ''
   const c0 = p.sections[0]
   const choice0 = p.questions.filter((q) => q.type === 'choice')
   // 单节卷面（1997：全卷大题）第一节不出现「每空」
   const soloBig = p.sections.length === 1 && !choice0.length && !p.questions.some((q) => q.type === 'big' && q.sec === 0)
+  // 2003 式三节卷面：一、填空题 → 二、选择题 → 第三节大题（第三节无名时不出标题）
+  const three = p.sections.length >= 3
   html += `<div class="sec-title">一、${c0.name}（${soloBig ? `共${c0.score}分` : `每空${c0.perBlank || 1}分，共${c0.score}分`}）</div>`
   if (c0.intro) html += `<div class="sec-intro">${M(c0.intro)}</div>`
   const choice = choice0
@@ -157,10 +266,13 @@ function buildBody(year, withAnswers) {
       multi = [g.options12, g.options13, g.options25, g.options26].filter(Boolean)
       if (!multi.length && g.options) multi = [g.options]
     }
-    html += `<div class="qgroup"><div class="qline">${boldBlanks(g.stem || '')}</div>`
-    multi.forEach((o) => { html += optTable(o) })
-    cluster.forEach((cq) => { html += choiceExp(cq) })
-    html += `</div>`
+    choiceHtml += `<div class="qgroup"><div class="qline">${stemMd(g.stem || '')}</div>`
+    // 题上带 fig 的选择题（2003 二-3/二-5 四联图选项）：四联图挂在题干与选项表之间，选项文字写「图 A」～「图 D」
+    const gfig = cluster.find((cq) => cq.fig)
+    if (gfig) choiceHtml += `<figure class="figblock">${figSvg(year, gfig.fig)}</figure>`
+    multi.forEach((o) => { choiceHtml += optTable(o) })
+    cluster.forEach((cq) => { choiceHtml += choiceExp(cq) })
+    choiceHtml += `</div>`
     i = j
   }
   // 2011 起第一节可以是真·填空题（无选项的 big 题，q.sec=0），渲染在第一节标题之下
@@ -174,22 +286,32 @@ function buildBody(year, withAnswers) {
     if (sn0) {
       const pool = splitPoolStem(big0[0])
       if (pool) {
-        html += `<div class="sec-pool">${boldBlanks(pool.shared)}</div>`
-        html += bigqHtml(year, big0[0], sn0.n, boldBlanks(pool.rest))
+        big0Html += `<div class="sec-pool">${stemMd(pool.shared)}</div>`
+        big0Html += bigqHtml(year, big0[0], sn0.n, stemMd(pool.rest))
         poolHoisted = true
       }
     }
   }
   if (!poolHoisted) {
-    big0.forEach((q) => { const sn = subNumOf(q.num); html += bigqHtml(year, q, sn ? sn.n : null) })
+    big0.forEach((q) => { const sn = subNumOf(q.num); big0Html += bigqHtml(year, q, sn ? sn.n : null) })
   } else {
-    big0.slice(1).forEach((q) => { const sn = subNumOf(q.num); html += bigqHtml(year, q, sn ? sn.n : null) })
+    big0.slice(1).forEach((q) => { const sn = subNumOf(q.num); big0Html += bigqHtml(year, q, sn ? sn.n : null) })
   }
-  const s1 = p.sections[1]
-  // 单节卷面（1997：全卷大题）没有第二节，大题直接跟在第一节标题之下
-  if (s1) {
+  if (!three) html += choiceHtml
+  html += big0Html
+  const s1 = three ? p.sections[2] : p.sections[1]
+  if (three) {
+    // 三节卷面的第二节是选择题（2003「二、选择题(每空2分，共10分)」），标题格式同第一节
+    const c1 = p.sections[1]
+    html += `<div class="sec-title">二、${c1.name}（每空${c1.perBlank || 1}分，共${c1.score}分）</div>`
+    if (c1.intro) html += `<div class="sec-intro">${M(c1.intro)}</div>`
+    html += choiceHtml
+  }
+  // 单节卷面（1997：全卷大题）没有第二节，大题直接跟在第一节标题之下；
+  // 三节卷面的第三节无名时也不出标题（大题按原卷「三、四…」直接编号）
+  if (s1 && !(three && !s1.name)) {
     // 大题分值不一定均匀（如2026第二题20分、其余15分），标题只报总分，明细交给 sections.intro
-    html += `<div class="sec-title">二、${s1.name}（共${s1.score}分）</div>`
+    html += `<div class="sec-title">${three ? '三' : '二'}、${s1.name}（共${s1.score}分）</div>`
     if (s1.intro) html += `<div class="sec-intro">${M(s1.intro)}</div>`
   }
   // 第二节大题按「连续同前缀小题」归组（判断题 二-01…二-10）：组前渲染

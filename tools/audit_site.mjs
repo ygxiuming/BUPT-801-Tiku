@@ -198,8 +198,10 @@ for (const y of YEARS) {
     const bigq = d.querySelectorAll('.bigq').length
     if (bigq !== dataStat[y].big) errs.push(`大题渲染 ${bigq}/${dataStat[y].big}`)
     const sec = d.querySelectorAll('.sec-title').length
-    // 卷面节数 = min(2, sections.length)：1997 单节卷只渲染一节（PaperView sections[1] 缺省不渲染）
-    const secWant = Math.min(2, (B.papers[y].sections || []).length)
+    // 卷面节数：1997 单节卷只渲染一节；2003 式三节卷面的第三节无名时不出标题——
+    // 有标题的节 = 前两节 + 第三节（仅当写了 name）
+    const secs = B.papers[y].sections || []
+    const secWant = Math.min(2, secs.length) + (secs.length >= 3 && secs[2].name ? 1 : 0)
     if (sec !== secWant) errs.push(`章节标题 ${sec}/${secWant}`)
     const kerr = d.querySelectorAll('.katex-error').length
     if (kerr) errs.push(`KaTeX 报错 ${kerr}`)

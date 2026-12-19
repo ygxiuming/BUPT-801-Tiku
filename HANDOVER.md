@@ -98,6 +98,17 @@ data/
     一份在 `server/lib/print-html.js`（buildBody），样式各有 `app.css` / `server/assets/print.css`。
     改题号/版式口径（如 2026-11-28 的小题号「1．」化、组标题、选项池抬出）必须两边同步，
     `audit_site.mjs` 的大题序号检查按 PaperView 口径把关；print-html 改动要重启自建服务才生效。
+18. **三节卷面（填空 + 选择 + 大题）的建模与渲染**（2026-12-19，2003 入库）：`sections` 写三项即可——
+    `[ {id:"blank",…}, {id:"choice", name, score, perBlank}, {id:"big", name:"", score} ]`；填空题是
+    `sec:0` 的 big，选择题是普通 `choice`（每题自带 `score`，须与 `perBlank` 一致：前端 paperStat/
+    考试页按 `q.score` 计分），大题 `sec` 缺省。`sections.length >= 3` 时 PaperView.bodyHtml 与
+    print-html.buildBody 走 three 分支：填空小题 →「二、选择题（每空N分，共M分）」→ 选择题组 →
+    第三节（**无名则不出标题**，大题按原卷题号直接编号）；两节及以内卷面路径不变（选择题组仍在
+    第一节标题下）。目录锚点三节卷面用 `#sec-0/#sec-1/#sec-2`，两节卷面仍是 `#sec-choice/#sec-big`；
+    `audit_site` 的节标题数、`audit_layout` 的填空分界、`smoke_pages` 的 2003 步骤都已按此口径。
+    print-html 同时补齐了与页面端同一套轻量 Markdown（`**粗体**` / 表格 / `[[fig:key]]` 原位图 /
+    选择题 `fig`）。注意服务端 `load-data.js` 只加载 2025/2026——`/api/pdf/<其它年>` 不可用是既有
+    范围，不是 print-html 的问题；给其它年开 PDF 需先扩 load-data 的年份表。
 
 ## 六、前端结构（2025-10-25 界面改版）
 

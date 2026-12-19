@@ -73,8 +73,9 @@ out.choice.tablesNoCap = groups.reduce((n, g) => {
 out.choice.capSamples = groups.slice(0, 4).map((g) => [...g.querySelectorAll('.opt-cap')].map(t).join('|'))
 
 // 2011 起第一节可以是无选项的填空题（.bigq 出现在 #sec-big 之前），
-// 它们题干里的（n）是全卷连续空号，不算「小问挤在 stem 里」
-const secBigEl = doc.getElementById('sec-big')
+// 它们题干里的（n）是全卷连续空号，不算「小问挤在 stem 里」。
+// 2003 式三节卷面没有 #sec-big：填空小题以「二、选择题」标题（#sec-1）为界
+const secBigEl = doc.getElementById('sec-big') || doc.getElementById('sec-1') || doc.getElementById('sec-2')
 const isBlankQ = (el) => secBigEl && !!(el.compareDocumentPosition(secBigEl) & 4) // 4 = DOCUMENT_POSITION_FOLLOWING
 for (const b of doc.querySelectorAll('.bigq')) {
   const blankQ = isBlankQ(b)

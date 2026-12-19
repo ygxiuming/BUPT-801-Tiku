@@ -57,6 +57,14 @@ body.with-ans .ans { display: block; }
 .sol-step summary { font-weight: 700; color: #1e4fd6; page-break-after: avoid; }
 .sol-step .step-body { padding: 4px 2px 2px 11px; border-left: 1.5pt solid #cfd9f5; margin-left: 5px; }
 .step-line { margin: 6px 0; }
+/* 解析正文/题干里的 Markdown 表格（版式对齐 app.css 的 .md-table；拼装在 print-html.js 的 mdTable）。
+   打印页宽固定，单元格允许折行（页面端是 overflow-x 滚动），整表尽量不跨页。 */
+.md-table-wrap { margin: 8px 0 10px; }
+.md-table { border-collapse: collapse; margin: 0 auto; font-size: 13px; line-height: 1.6; page-break-inside: avoid; }
+.md-table th, .md-table td { border: 1px solid #999; padding: 3px 12px; text-align: center; }
+.md-table th { background: #f1f3f5; font-weight: 600; }
+.md-table td:first-child { font-weight: 600; }
+.md-table .katex { font-size: 1em; }
 .step-ans { background: #eef7f0; border-radius: 5px; padding: 4px 9px; margin-top: 5px; font-size: 12.5px; page-break-inside: avoid; }
 .sol-summary { background: #eef7f0; border-radius: 5px; padding: 6px 10px; margin-top: 8px; font-size: 12.5px; page-break-inside: avoid; }
 
