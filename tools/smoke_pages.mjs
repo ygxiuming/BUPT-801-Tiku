@@ -113,6 +113,9 @@ const ROUTES = [
   ['/paper/2002', '试卷页2002'],
   ['/practice?y=2002', '练习页2002'],
   ['/exam?y=2002', '考试页2002'],
+  ['/paper/2001', '试卷页2001'],
+  ['/practice?y=2001', '练习页2001'],
+  ['/exam?y=2001', '考试页2001'],
   ['/paper/2012', '试卷页2012'],
   ['/practice?y=2012', '练习页2012'],
   ['/exam?y=2012', '考试页2012'],
@@ -1496,6 +1499,42 @@ await step('练习页2021 综合题：一题多图（题三(3) 两张、题三(4
   if ((w.__vueErrors || []).length) throw new Error('Vue 错误: ' + w.__vueErrors[0])
   w.close()
 })
+
+// 2001：单节全大题卷——十道大题（8/10/12/8/9/10/10/11/11/11 = 100 分），无选择填空；
+// 题图 5 张 + 解析配图 6 张全部为矢量重绘 SVG。
+await step('试卷页2001：单节版式（10 道大题 100 分）+ 5 张 SVG 题图全部渲染', async () => {
+  const w = await openPage('/paper/2001', 'paper01')
+  const p = (w.BUPT801 && w.BUPT801.papers && w.BUPT801.papers['2001']) || null
+  if (!p) throw new Error('没有 2001 试卷数据')
+  const data = p.questions || []
+  if (data.length !== 10) throw new Error('2001 题数 ' + data.length + '（应 10）')
+  const sum = data.reduce((s, q) => s + (q.score || 0), 0)
+  if (sum !== 100) throw new Error('2001 分值合计 ' + sum + '（应 100）')
+  const figs = w.document.querySelectorAll('.figblock svg').length
+  if (figs < 5) throw new Error('试卷页题图 ' + figs + ' 张（应 ≥5；页面同时挂着解析配图）')
+  const kx = w.document.querySelectorAll('.katex-error').length
+  if (kx) throw new Error('katex-error ' + kx + ' 处')
+  if ((w.__vueErrors || []).length) throw new Error('Vue 错误: ' + w.__vueErrors[0])
+  w.close()
+})
+
+await step('练习页2001：大题（八 2FSK）显示解析 → 三张配图原位内联 → 自评', async () => {
+  const w = await openPage('/practice?y=2001&type=big&id=2001-八', 'prac01')
+  const b = btnByText(w, '显示解析') || btnByText(w, '查看解析')
+  if (!b) throw new Error('找不到「显示/查看解析」按钮')
+  click(w, b)
+  await sleep(240)
+  if (!w.document.querySelector('.ans')) throw new Error('没有渲染解析块 .ans')
+  const figs = w.document.querySelectorAll('.figblock svg').length
+  if (figs < 3) throw new Error('解析配图只有 ' + figs + ' 张（应 ≥3：功率谱 + 鉴频器 + 包络检波）')
+  const judge = btnByText(w, '会')
+  if (!judge) throw new Error('大题自评按钮（会/模糊/不会）没出现')
+  click(w, judge)
+  await sleep(120)
+  if ((w.__vueErrors || []).length) throw new Error('Vue 错误: ' + w.__vueErrors[0])
+  w.close()
+})
+
 
 const pad = (s, n) => String(s).padEnd(n, ' ')
 console.log('\n页面冒烟（jsdom + dist）')

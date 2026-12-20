@@ -93,6 +93,9 @@ require('../data/questions/2003/answer.js');
 require('../data/images/2002/_index.js');
 require('../data/questions/2002/paper.js');
 require('../data/questions/2002/answer.js');
+require('../data/images/2001/_index.js');
+require('../data/questions/2001/paper.js');
+require('../data/questions/2001/answer.js');
 
 // KaTeX 单一来源：server 的 npm 依赖（app/ 是 ESM 包，require 其下 .js 会按 ESM 加载失败）。
 // module.paths.unshift(项目根) 后用裸说明符：require(变量)/路径字面量 .. 会被 Mimosa 拦。
@@ -188,7 +191,9 @@ const EXPECT = {
   // 2002 原卷：一 填空题（14 空 × 1 分 = 14 分，9 段 sec:0 的 big 题、score=各段空数）
   //            + 二～九（10/12/10/10/12/12/10/10 = 86 分）= 100 分；无 A/B/C/D 四键选择题；两节卷面，
   //            大题不写 sec 归最后一节（同 2004/2005/2011 先例），故 big 计 9 段 + 8 = 17
-  2002: { big: 17, score: 100 }
+  2002: { big: 17, score: 100 },
+  // 2001 原卷：全卷 10 道大题（8/10/12/8/9/10/10/11/11/11 = 100 分），无选择填空节，单节卷面（同 1997）
+  2001: { big: 10, score: 100 }
 };
 
 // ---------------- KaTeX ----------------
