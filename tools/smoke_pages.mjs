@@ -116,6 +116,9 @@ const ROUTES = [
   ['/paper/2001', '试卷页2001'],
   ['/practice?y=2001', '练习页2001'],
   ['/exam?y=2001', '考试页2001'],
+  ['/paper/2000', '试卷页2000'],
+  ['/practice?y=2000', '练习页2000'],
+  ['/exam?y=2000', '考试页2000'],
   ['/paper/2012', '试卷页2012'],
   ['/practice?y=2012', '练习页2012'],
   ['/exam?y=2012', '考试页2012'],
@@ -1535,6 +1538,51 @@ await step('练习页2001：大题（八 2FSK）显示解析 → 三张配图原
   w.close()
 })
 
+// 2000：单节卷——一 问答题（5 小题 10 分，带 5 个「n、」小问）+ 二～十（每题 10 分）= 100 分；
+// 题图 6 张（九 的 (a)(b) 纵向合成一张）+ 解析配图 1 张全部为矢量重绘 SVG。
+await step('试卷页2000：单节版式（问答 5 小问 + 9 道大题 100 分）+ 6 张 SVG 题图全部渲染', async () => {
+  const w = await openPage('/paper/2000', 'paper00')
+  const p = (w.BUPT801 && w.BUPT801.papers && w.BUPT801.papers['2000']) || null
+  if (!p) throw new Error('没有 2000 试卷数据')
+  const data = p.questions || []
+  if (data.length !== 10) throw new Error('2000 题数 ' + data.length + '（应 10）')
+  const sum = data.reduce((s, q) => s + (q.score || 0), 0)
+  if (sum !== 100) throw new Error('2000 分值合计 ' + sum + '（应 100）')
+  if ((data[0].subs || []).length !== 5) throw new Error('2000 第一题小问数 ' + (data[0].subs || []).length + '（应 5）')
+  const grp = w.document.querySelectorAll('.sub-grp').length
+  if (grp < 5) throw new Error('2000 第一题「1、~5、」小问行（.sub-grp）只有 ' + grp + ' 行（应 ≥5）')
+  const figs = w.document.querySelectorAll('.figblock svg').length
+  if (figs < 6) throw new Error('试卷页题图 ' + figs + ' 张（应 ≥6；页面同时挂着解析配图）')
+  const kx = w.document.querySelectorAll('.katex-error').length
+  if (kx) throw new Error('katex-error ' + kx + ' 处')
+  if ((w.__vueErrors || []).length) throw new Error('Vue 错误: ' + w.__vueErrors[0])
+  w.close()
+})
+
+await step('练习页2000：大题（四 预编码双二进制）显示解析 → 表格渲染 → 自评；(二) 均衡器配图', async () => {
+  const w = await openPage('/practice?y=2000&type=big&id=2000-四', 'prac00')
+  const b = btnByText(w, '显示解析') || btnByText(w, '查看解析')
+  if (!b) throw new Error('找不到「显示/查看解析」按钮')
+  click(w, b)
+  await sleep(240)
+  if (!w.document.querySelector('.ans')) throw new Error('没有渲染解析块 .ans')
+  const rows = w.document.querySelectorAll('.ans table tr').length
+  if (rows < 6) throw new Error('四 解析的序列表格只有 ' + rows + ' 行（应 ≥6：表头 + x/a/a′/b/c 五行）')
+  const judge = btnByText(w, '会')
+  if (!judge) throw new Error('大题自评按钮（会/模糊/不会）没出现')
+  click(w, judge)
+  await sleep(120)
+  w.close()
+  const w2 = await openPage('/practice?y=2000&type=big&id=2000-二', 'prac00b')
+  const b2 = btnByText(w2, '显示解析') || btnByText(w2, '查看解析')
+  if (!b2) throw new Error('找不到「显示/查看解析」按钮（二）')
+  click(w2, b2)
+  await sleep(240)
+  const figs = w2.document.querySelectorAll('.figblock svg').length
+  if (figs < 1) throw new Error('二 解析配图只有 ' + figs + ' 张（应 ≥1：均衡器框图 a2eq）')
+  if ((w2.__vueErrors || []).length) throw new Error('Vue 错误: ' + w2.__vueErrors[0])
+  w2.close()
+})
 
 const pad = (s, n) => String(s).padEnd(n, ' ')
 console.log('\n页面冒烟（jsdom + dist）')
