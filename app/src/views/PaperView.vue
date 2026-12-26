@@ -204,7 +204,9 @@ export default {
       // 2003 式三节卷面：一、填空题 → 二、选择题（每空分值读 sections[1].perBlank）→ 第三节大题
       // （第三节无名时不出标题，大题按原卷「三、四…」直接编号）。两节及以内的卷面不受影响。
       const three = p.sections.length >= 3
-      html += `<div class="sec-title" id="${three ? 'sec-0' : 'sec-choice'}">一、${c0.name}（${soloBig ? `共${c0.score}分` : `每空${perBlank}分，共${c0.score}分`}）</div>`
+      // 1998：填空节原卷只标总分、未标每空分值（29 空 32 分），sections.blank.perBlank 显式写 0 → 标题只出「共 N 分」
+      const noPerBlank = c0.perBlank === 0
+      html += `<div class="sec-title" id="${three ? 'sec-0' : 'sec-choice'}">一、${c0.name}（${(soloBig || noPerBlank) ? `共${c0.score}分` : `每空${perBlank}分，共${c0.score}分`}）</div>`
       if (c0.intro) html += `<div class="sec-intro">${escHtml(c0.intro)}</div>`
       let i = 0
       let gIdx = 0   // 卷面题号＝选择题组的序号

@@ -122,6 +122,9 @@ const ROUTES = [
   ['/paper/1999', '试卷页1999'],
   ['/practice?y=1999', '练习页1999'],
   ['/exam?y=1999', '考试页1999'],
+  ['/paper/1998', '试卷页1998'],
+  ['/practice?y=1998', '练习页1998'],
+  ['/exam?y=1998', '考试页1998'],
   ['/paper/2012', '试卷页2012'],
   ['/practice?y=2012', '练习页2012'],
   ['/exam?y=2012', '考试页2012'],
@@ -1626,6 +1629,55 @@ await step('练习页1999：大题（九 QPSK 各点功率谱）显示解析 →
   await sleep(120)
   if ((w.__vueErrors || []).length) throw new Error('Vue 错误: ' + w.__vueErrors[0])
   w.close()
+})
+
+// 1998：两节卷——一 填空题（12 小题 29 空，原卷标共 32 分、未标每空分值 → sections.blank.perBlank 显式 0，
+// 标题只出「共 32 分」）+ 二～七（12/12/12/12/12/8）= 100 分；题图 3 张 + 解析配图 5 张全部为矢量重绘 SVG。
+await step('试卷页1998：两节版式（填空 12 小题标题不带「每空」+ 6 道大题 100 分）+ 3 张 SVG 题图全部渲染', async () => {
+  const w = await openPage('/paper/1998', 'paper98')
+  const p = (w.BUPT801 && w.BUPT801.papers && w.BUPT801.papers['1998']) || null
+  if (!p) throw new Error('没有 1998 试卷数据')
+  const data = p.questions || []
+  if (data.length !== 18) throw new Error('1998 题数 ' + data.length + '（应 18：12 小题 + 6 大题）')
+  const sum = data.reduce((s, q) => s + (q.score || 0), 0)
+  if (sum !== 100) throw new Error('1998 分值合计 ' + sum + '（应 100）')
+  const title = [...w.document.querySelectorAll('.sec-title')].map((e) => e.textContent).join(' | ')
+  if (!/填空题（共32分）/.test(title) || /每空/.test(title)) throw new Error('填空节标题应为「一、填空题（共32分）」且不含「每空」: ' + title)
+  const sub = w.document.querySelectorAll('.bigq.subq').length
+  if (sub !== 12) throw new Error('1998 填空小题行（.bigq.subq）只有 ' + sub + ' 行（应 12）')
+  const figs = w.document.querySelectorAll('.figblock svg').length
+  if (figs < 3) throw new Error('试卷页题图 ' + figs + ' 张（应 ≥3）')
+  const kx = w.document.querySelectorAll('.katex-error').length
+  if (kx) throw new Error('katex-error ' + kx + ' 处')
+  if ((w.__vueErrors || []).length) throw new Error('Vue 错误: ' + w.__vueErrors[0])
+  w.close()
+})
+
+await step('练习页1998：大题（五 频谱搬移）显示解析 → 4 张解析配图 → 自评；(七) 抽样值表格', async () => {
+  const w = await openPage('/practice?y=1998&type=big&id=1998-五', 'prac98')
+  const b = btnByText(w, '显示解析') || btnByText(w, '查看解析')
+  if (!b) throw new Error('找不到「显示/查看解析」按钮')
+  click(w, b)
+  await sleep(240)
+  if (!w.document.querySelector('.ans')) throw new Error('没有渲染解析块 .ans')
+  const figs = w.document.querySelectorAll('.figblock svg').length
+  if (figs < 4) throw new Error('五 解析配图只有 ' + figs + ' 张（应 ≥4：S_B / S_C / Y(f) / 接收框图）')
+  const judge = btnByText(w, '会')
+  if (!judge) throw new Error('大题自评按钮（会/模糊/不会）没出现')
+  click(w, judge)
+  await sleep(120)
+  w.close()
+  const w2 = await openPage('/practice?y=1998&type=big&id=1998-七', 'prac98b')
+  const b2 = btnByText(w2, '显示解析') || btnByText(w2, '查看解析')
+  if (!b2) throw new Error('找不到「显示/查看解析」按钮（七）')
+  click(w2, b2)
+  await sleep(240)
+  const rows = w2.document.querySelectorAll('.ans table tr').length
+  if (rows !== 5) throw new Error('七 解析的抽样值表格只有 ' + rows + ' 行（应 5：表头 + 分隔 + 四种组合）')
+  const kx = w2.document.querySelectorAll('.katex-error').length
+  if (kx) throw new Error('katex-error ' + kx + ' 处')
+  if ((w2.__vueErrors || []).length) throw new Error('Vue 错误: ' + w2.__vueErrors[0])
+  w2.close()
 })
 
 const pad = (s, n) => String(s).padEnd(n, ' ')

@@ -1,0 +1,10 @@
+{
+  "q4coh": { "q": "题四", "kind": "paper", "desc": "相干解调系统（x(t) → 带通 H₁(f) → ×2cos(2πf_c t+φ) → 低通 H₂(f) → y(t)），及 H₁(f)（±f_c 处带宽 4、增益 1）与 |H₂(f)|²（±1 上高 1 的三角谱）" },
+  "q5sys": { "q": "题五", "kind": "paper", "desc": "(a) 模拟基带信号 m(t) 的频谱 M(f)（带宽 W）；(b) 保密通信系统（m(t)×Acos2πf_c t → 理想高通 [f_c,+∞] → ×Acos2π(f_c+W)t → 理想低通 [−W,W] → y(t)）" },
+  "q6tdm": { "q": "题六", "kind": "paper", "desc": "多路复用 QPSK 传输系统（2 个 180kbps 数据源 + 10 路 PCM〔8kHz 抽样 → 均匀量化 → 二进制编码〕→ 时分复用 → QPSK 调制器；图内标签原卷即位图）" },
+  "a4no": { "q": "题四", "kind": "answer", "desc": "低通滤波器输出噪声功率谱 P_no(f)=N₀(1−|f|)（|f|≤1，高 N₀ 的三角谱）" },
+  "a5sb": { "q": "题五", "kind": "answer", "desc": "B 点频谱 S_B(f)：理想高通取出的上边带，位于 f_c～f_c+W 及其镜像" },
+  "a5sc": { "q": "题五", "kind": "answer", "desc": "C 点频谱 S_C(f)：基带 ±W 内两段 M(f) 半谱 + ±(2f_c+W)～±(2f_c+2W) 的高频分量" },
+  "a5y": { "q": "题五", "kind": "answer", "desc": "输出频谱 Y(f)：理想低通保留 |f|≤W 的两段谱，在 f=0 处为尖点" },
+  "a5rx": { "q": "题五", "kind": "answer", "desc": "由 y(t) 恢复 m(t) 的接收框图（y(t) → ×cos2πWt → LPF [−W,W] → m_o(t)）" }
+}

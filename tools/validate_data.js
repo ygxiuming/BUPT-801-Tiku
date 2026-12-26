@@ -102,6 +102,9 @@ require('../data/questions/2000/answer.js');
 require('../data/images/1999/_index.js');
 require('../data/questions/1999/paper.js');
 require('../data/questions/1999/answer.js');
+require('../data/images/1998/_index.js');
+require('../data/questions/1998/paper.js');
+require('../data/questions/1998/answer.js');
 
 // KaTeX 单一来源：server 的 npm 依赖（app/ 是 ESM 包，require 其下 .js 会按 ESM 加载失败）。
 // module.paths.unshift(项目根) 后用裸说明符：require(变量)/路径字面量 .. 会被 Mimosa 拦。
@@ -205,7 +208,11 @@ const EXPECT = {
   2000: { big: 10, score: 100 },
   // 1999 原卷：全卷 11 道大题，原卷所印分值 10/10/7/8/8/20/10/8/8/10/12 合计 111 分（不是 100，照原卷录入）；
   //            无选择填空节，单节卷面（同 1997/2000/2001）
-  1999: { big: 11, score: 111 }
+  1999: { big: 11, score: 111 },
+  // 1998 原卷：一 填空题（原卷标共 32 分、未标每空分值；12 小题共 29 空，建为 12 段 sec:0 的 big 题，
+  //            各小题分值按本文口径 6/3/2/5/1/2/4/3/2/1/2/1 = 32）+ 二～七（12/12/12/12/12/8 = 68 分）= 100 分；
+  //            无 A/B/C/D 四键选择题，两节卷面（同 2002），故 big 计 12 段 + 6 = 18
+  1998: { big: 18, score: 100 }
 };
 
 // ---------------- KaTeX ----------------
@@ -2023,6 +2030,119 @@ t.push(['2019(9) AM 效率 ma=1 → 1/3', approx(1 / (2 + 1), 1 / 3)]);
     for (let i = 0; i < NT; i++) { const s = rnd() < 0.5 ? 1 : -1; if ((A * Math.sin(th) * s + gauss() * Math.sqrt(2)) * s < 0) err++; }
     const pb = 0.5 * erfc(Math.sqrt(A * A * Math.sin(th) ** 2 / (2 * 1 * 2)));
     t.push(['1999十一 σ²=N0B（时域仿真）与 Pb=½erfc(√(A²sin²θ/(2N0B)))（蒙特卡洛）', approx(v, 0.1, 0.005) && approx(err / NT, pb, 0.003)]);
+  }
+})();
+
+// ======================= 1998 数值抽查 =======================
+// 独立方法复核：相位差分求瞬时频偏 + 时间平均功率、AMI/HDB₃ 程序化编码、黄金分割数值极小、时域仿真（FFT 理想滤波链）、蒙特卡洛
+(function () {
+  const PI = Math.PI;
+  const erfc = (x) => {                            // 2/√π ∫_x^∞ e^{-t²}dt（Simpson）
+    const n = 4000, h = 10 / n; let s = Math.exp(-x * x);
+    for (let i = 1; i <= n; i++) { const u = x + i * h; s += (i === n ? 1 : (i % 2 ? 4 : 2)) * Math.exp(-u * u); }
+    return s * h / 3 * 2 / Math.sqrt(PI);
+  };
+  const Q = (x) => 0.5 * erfc(x / Math.SQRT2);
+  let seed = 1998;
+  const rnd = () => { seed = ((Math.imul(seed, 1103515245) + 12345) >>> 0) & 0x7fffffff; return seed / 2147483648; };
+  const gauss = () => Math.sqrt(-2 * Math.log(rnd() + 1e-15)) * Math.cos(2 * PI * rnd());
+  const fft = (re, im) => {                        // 原位 radix-2 FFT
+    const n = re.length;
+    for (let i = 1, j = 0; i < n; i++) {
+      let bit = n >> 1;
+      for (; j & bit; bit >>= 1) j ^= bit;
+      j ^= bit;
+      if (i < j) { const tr = re[i]; re[i] = re[j]; re[j] = tr; const ti = im[i]; im[i] = im[j]; im[j] = ti; }
+    }
+    for (let len = 2; len <= n; len <<= 1) {
+      const wr = Math.cos(-2 * PI / len), wi = Math.sin(-2 * PI / len);
+      for (let i = 0; i < n; i += len) {
+        let cr = 1, ci = 0;
+        for (let j = 0; j < len / 2; j++) {
+          const a = i + j, b = a + len / 2;
+          const vr = re[b] * cr - im[b] * ci, vi = re[b] * ci + im[b] * cr;
+          re[b] = re[a] - vr; im[b] = im[a] - vi; re[a] += vr; im[a] += vi;
+          const nr = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = nr;
+        }
+      }
+    }
+  };
+  // 一-04：20cos[2e8πt+8cos4000πt]：相位差分 → 瞬时频偏最大 16 kHz（mf=8）；卡森带宽 36 kHz；时间平均功率 200 W
+  {
+    const Fs = 2.5e8, N = 1 << 21, h = 1 / Fs; let p = 0, dmax = 0, prev = null;
+    for (let i = 0; i < N; i++) {
+      const tt = i * h, ph = 2e8 * PI * tt + 8 * Math.cos(4000 * PI * tt);
+      p += Math.pow(20 * Math.cos(ph), 2);
+      if (prev !== null) dmax = Math.max(dmax, Math.abs(ph - prev) / (2 * PI * h) - 1e8);   // 瞬时频率减去载频 1e8 Hz = 频偏
+      prev = ph;
+    }
+    t.push(['1998一-04 调频波 P=200W、Δf=16kHz、mf=8、B=36kHz', approx(p / N, 200, 0.5) && approx(dmax, 16000, 40) && approx(16000 / 2000, 8) && approx(2 * (16000 + 2000), 36000)]);
+  }
+  // 一-05：ΔM 不过载 fs ≥ |dm/dt|max/σ = 2·800π/0.1 = 16000π
+  t.push(['1998一-05 ΔM fs ≥ 16000π Hz', approx(2 * 800 * PI / 0.1, 16000 * PI)]);
+  // 一-07：AMI（传号交替反转）与 HDB₃（4 连 0 取代：两 V 间传号奇数个 000V、偶数个 B00V）程序化编码
+  {
+    const info = '100000000011001000001'.split('').map(Number);
+    let pol = -1; const ami = info.map((b) => { if (!b) return 0; pol = -pol; return pol; });   // 首个传号取 +1
+    const out = []; pol = -1; let sinceV = 0, lastPol = 0;
+    for (let i = 0; i < info.length;) {
+      if (info[i] === 1) { pol = -pol; out.push(pol); sinceV++; lastPol = pol; i++; continue; }
+      if (i + 3 < info.length && info[i] + info[i + 1] + info[i + 2] + info[i + 3] === 0) {
+        if (sinceV % 2 === 1) { out.push(0, 0, 0, 2 * lastPol); }          // 000V：V 与前一传号同极性
+        else { pol = -pol; out.push(3 * pol, 0, 0, 2 * pol); lastPol = pol; } // B00V：B 按交替取反（±3 记 B）、V 随 B
+        sinceV = 0; i += 4; continue;
+      }
+      out.push(0); i++;
+    }
+    const s = (a) => a.map((v) => (v === 0 ? '0' : Math.abs(v) === 2 ? (v > 0 ? '+V' : '-V') : Math.abs(v) === 3 ? (v > 0 ? '+B' : '-B') : (v > 0 ? '+1' : '-1'))).join('');
+    // 灰虎参考答案的 HDB₃ 只有 20 位（第三个取代式漏印一个 0）；21 位正确码串见解析 pitfalls
+    t.push(['1998一-07 AMI / HDB₃ 程序化编码（21 位）= 解析给出的码串', s(ami) === '+1000000000-1+100-100000+1' && out.length === 21 && s(out) === '+1000+V-B00-V0+1-100+1000+V0-1']);
+  }
+  // 一-08：频带 W 的四进制系统 2W Baud、4 bps/Hz；一-11：BPSK 主瓣 2fb、QPSK 主瓣 fb
+  { const W = 3000; t.push(['1998一-08 四进制：2W Baud、η=4 bps/Hz', approx(2 * W, 6000) && approx(2 * W * Math.log2(4) / W, 4)]); }
+  { const fb = 1e6; t.push(['1998一-11 BPSK 主瓣 2fb、QPSK 主瓣 fb', approx(2 * fb, 2e6) && approx(2 * (fb / 2), fb)]); }
+  // 二：Rb=2W/(1+α)=6400 bps；fm=Rb/(2·log2 4)=1600 Hz
+  { const W = 4800, Rb = 2 * W / (1 + 0.5); t.push(['1998二 Rb=6400 bps、fm=1600 Hz', approx(Rb, 6400) && approx(Rb / (2 * Math.log2(4)), 1600)]); }
+  // 三：黄金分割求 Pe(V) 的极小点 = σ²ln2/(2A) = N0·ln2/(AT)
+  {
+    const A = 1, T = 1, N0 = 1, s2 = 2 * N0 / T, sg = Math.sqrt(s2);
+    const Pe = (V) => (1 / 3) * Q((A - V) / sg) + (2 / 3) * Q((A + V) / sg);
+    let lo = -1, hi = 1;
+    for (let k = 0; k < 60; k++) { const m1 = lo + (hi - lo) / 3, m2 = hi - (hi - lo) / 3; if (Pe(m1) < Pe(m2)) hi = m2; else lo = m1; }
+    const Vth = (s2 / (2 * A)) * Math.log(2);
+    t.push(['1998三 最佳门限：数值极小点 = σ²ln2/(2A) = N0ln2/(AT) ≈ 0.6931', approx((lo + hi) / 2, Vth, 1e-4) && approx(Vth, 0.6931, 1e-3)]);
+  }
+  // 四：时域仿真（白噪声 + 单音 → FFT 理想 BPF（增益 1、±fc 处带宽 0.04）→ ×2cos(2πfct+φ) → |H2|²=1−|f|/w 的 LPF）
+  //     频率按 1/100 缩放（通带 4→0.04、低通边缘 1→w=0.01）：输出均值 A cosφ、噪声功率 N0·w → 原尺度下 N0×1
+  {
+    const N = 1 << 16, fc = 13312 / N, w = 0.01, N0 = 1.7, A = 2.3, ph = 0.6;
+    const re = new Float64Array(N), im = new Float64Array(N), im2 = new Float64Array(N);
+    const ifft = (a, b) => { for (let i = 0; i < N; i++) b[i] = -b[i]; fft(a, b); for (let i = 0; i < N; i++) { a[i] /= N; b[i] = -b[i] / N; } };
+    for (let i = 0; i < N; i++) re[i] = A * Math.cos(2 * PI * fc * i) + gauss() * Math.sqrt(N0 / 2);
+    fft(re, im);
+    for (let i = 0; i < N; i++) { const f = i < N / 2 ? i / N : i / N - 1; if (Math.abs(Math.abs(f) - fc) > 0.02) { re[i] = 0; im[i] = 0; } }
+    ifft(re, im);
+    const y = new Float64Array(N);
+    for (let i = 0; i < N; i++) y[i] = re[i] * 2 * Math.cos(2 * PI * fc * i + ph);
+    fft(y, im2);
+    for (let i = 0; i < N; i++) { const f = i < N / 2 ? i / N : i / N - 1; const g = Math.abs(f) <= w ? Math.sqrt(1 - Math.abs(f) / w) : 0; y[i] *= g; im2[i] *= g; }
+    ifft(y, im2);
+    let m = 0, v = 0;
+    for (let i = 0; i < N; i++) m += y[i];
+    m /= N;
+    for (let i = 0; i < N; i++) v += (y[i] - m) * (y[i] - m);
+    v /= N;
+    t.push(['1998四 时域仿真：输出均值 A·cosφ、噪声功率 = N0×(三角谱半宽) → SNR=A²cos²φ/N0', approx(m, A * Math.cos(ph), 0.01) && approx(v, N0 * w, 0.15 * N0 * w)]);
+  }
+  // 六：QPSK 主瓣 1 MHz → Rs=0.5 MBaud、Rb=1 Mbps；80000·log2M + 360000 = 1e6 → n=8、M=256
+  { const Rs = 1e6 / 2, Rb = 2 * Rs, n = (Rb - 2 * 180e3) / (10 * 8000); t.push(['1998六 Rs=0.5 MBaud、n=8 → M=256', approx(Rs, 5e5) && approx(n, 8, 1e-9) && 2 ** n === 256]); }
+  // 七：Pe=½[Q(1.25A/σ)+Q(0.75A/σ)] = ¼erfc√(25A²/32σ²)+¼erfc√(9A²/32σ²)（含四种组合等概 + 高斯噪声的蒙特卡洛）
+  {
+    const A = 1.3, sg = 0.9, pe = 0.5 * (Q(1.25 * A / sg) + Q(0.75 * A / sg));
+    const pe2 = 0.25 * erfc(Math.sqrt(25 * A * A / (32 * sg * sg))) + 0.25 * erfc(Math.sqrt(9 * A * A / (32 * sg * sg)));
+    const NT = 200000; let err = 0;
+    for (let i = 0; i < NT; i++) { const ak = rnd() < 0.5 ? 1 : -1, ap = rnd() < 0.5 ? 1 : -1; if ((A * ak + A / 4 * ap + gauss() * sg) * ak < 0) err++; }
+    t.push(['1998七 Pe 的 Q 形式 = erfc 形式，且与蒙特卡洛一致', approx(pe, pe2, 1e-12) && approx(err / NT, pe, 4 * Math.sqrt(pe * (1 - pe) / NT) + 1e-9)]);
   }
 })();
 

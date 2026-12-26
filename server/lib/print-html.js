@@ -250,7 +250,8 @@ function buildBody(year, withAnswers) {
   const soloBig = p.sections.length === 1 && !choice0.length && !p.questions.some((q) => q.type === 'big' && q.sec === 0)
   // 2003 式三节卷面：一、填空题 → 二、选择题 → 第三节大题（第三节无名时不出标题）
   const three = p.sections.length >= 3
-  html += `<div class="sec-title">一、${c0.name}（${soloBig ? `共${c0.score}分` : `每空${c0.perBlank || 1}分，共${c0.score}分`}）</div>`
+  // 与 PaperView 同口径：sections.blank.perBlank 显式写 0（1998，原卷未标每空分值）时标题只出「共 N 分」
+  html += `<div class="sec-title">一、${c0.name}（${(soloBig || c0.perBlank === 0) ? `共${c0.score}分` : `每空${c0.perBlank || 1}分，共${c0.score}分`}）</div>`
   if (c0.intro) html += `<div class="sec-intro">${M(c0.intro)}</div>`
   const choice = choice0
   let i = 0
