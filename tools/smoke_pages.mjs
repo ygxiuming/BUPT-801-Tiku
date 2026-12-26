@@ -119,6 +119,9 @@ const ROUTES = [
   ['/paper/2000', '试卷页2000'],
   ['/practice?y=2000', '练习页2000'],
   ['/exam?y=2000', '考试页2000'],
+  ['/paper/1999', '试卷页1999'],
+  ['/practice?y=1999', '练习页1999'],
+  ['/exam?y=1999', '考试页1999'],
   ['/paper/2012', '试卷页2012'],
   ['/practice?y=2012', '练习页2012'],
   ['/exam?y=2012', '考试页2012'],
@@ -1582,6 +1585,47 @@ await step('练习页2000：大题（四 预编码双二进制）显示解析 �
   if (figs < 1) throw new Error('二 解析配图只有 ' + figs + ' 张（应 ≥1：均衡器框图 a2eq）')
   if ((w2.__vueErrors || []).length) throw new Error('Vue 错误: ' + w2.__vueErrors[0])
   w2.close()
+})
+
+// 1999：单节卷——11 道大题（原卷所印分值合计 111 分，照原卷录入）；题图 5 张 + 解析配图 1 张（九 各点功率谱）
+// 全部为矢量重绘 SVG。
+await step('试卷页1999：单节版式（11 道大题 111 分）+ 5 张 SVG 题图全部渲染', async () => {
+  const w = await openPage('/paper/1999', 'paper99')
+  const p = (w.BUPT801 && w.BUPT801.papers && w.BUPT801.papers['1999']) || null
+  if (!p) throw new Error('没有 1999 试卷数据')
+  const data = p.questions || []
+  if (data.length !== 11) throw new Error('1999 题数 ' + data.length + '（应 11）')
+  const sum = data.reduce((s, q) => s + (q.score || 0), 0)
+  if (sum !== 111) throw new Error('1999 分值合计 ' + sum + '（应 111）')
+  if ((data[5].subs || []).length !== 4) throw new Error('1999 第六题小问数 ' + (data[5].subs || []).length + '（应 4）')
+  if ((data[10].subs || []).length !== 5) throw new Error('1999 第十一题小问数 ' + (data[10].subs || []).length + '（应 5）')
+  const subs = w.document.querySelectorAll('.sub-row').length
+  if (subs < 17) throw new Error('1999 小问行（.sub-row）只有 ' + subs + ' 行（应 ≥17）')
+  const figs = w.document.querySelectorAll('.figblock svg').length
+  if (figs < 5) throw new Error('试卷页题图 ' + figs + ' 张（应 ≥5）')
+  const kx = w.document.querySelectorAll('.katex-error').length
+  if (kx) throw new Error('katex-error ' + kx + ' 处')
+  if ((w.__vueErrors || []).length) throw new Error('Vue 错误: ' + w.__vueErrors[0])
+  w.close()
+})
+
+await step('练习页1999：大题（九 QPSK 各点功率谱）显示解析 → 解析配图 → 自评', async () => {
+  const w = await openPage('/practice?y=1999&type=big&id=1999-九', 'prac99')
+  const b = btnByText(w, '显示解析') || btnByText(w, '查看解析')
+  if (!b) throw new Error('找不到「显示/查看解析」按钮')
+  click(w, b)
+  await sleep(240)
+  if (!w.document.querySelector('.ans')) throw new Error('没有渲染解析块 .ans')
+  const figs = w.document.querySelectorAll('.figblock svg').length
+  if (figs < 1) throw new Error('九 解析配图只有 ' + figs + ' 张（应 ≥1：各点功率谱 a9spec）')
+  const kx = w.document.querySelectorAll('.katex-error').length
+  if (kx) throw new Error('katex-error ' + kx + ' 处')
+  const judge = btnByText(w, '会')
+  if (!judge) throw new Error('大题自评按钮（会/模糊/不会）没出现')
+  click(w, judge)
+  await sleep(120)
+  if ((w.__vueErrors || []).length) throw new Error('Vue 错误: ' + w.__vueErrors[0])
+  w.close()
 })
 
 const pad = (s, n) => String(s).padEnd(n, ' ')

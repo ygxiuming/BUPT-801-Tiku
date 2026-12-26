@@ -99,6 +99,9 @@ require('../data/questions/2001/answer.js');
 require('../data/images/2000/_index.js');
 require('../data/questions/2000/paper.js');
 require('../data/questions/2000/answer.js');
+require('../data/images/1999/_index.js');
+require('../data/questions/1999/paper.js');
+require('../data/questions/1999/answer.js');
 
 // KaTeX 单一来源：server 的 npm 依赖（app/ 是 ESM 包，require 其下 .js 会按 ESM 加载失败）。
 // module.paths.unshift(项目根) 后用裸说明符：require(变量)/路径字面量 .. 会被 Mimosa 拦。
@@ -199,7 +202,10 @@ const EXPECT = {
   2001: { big: 10, score: 100 },
   // 2000 原卷：一 问答题（5 小题共 10 分，建为 1 道带 5 个「n、」小问的 big 题）+ 二～十（每题 10 分；
   //            七 原卷未印分值、按总分 100 反推 10 分）= 100 分；无选择填空节，单节卷面
-  2000: { big: 10, score: 100 }
+  2000: { big: 10, score: 100 },
+  // 1999 原卷：全卷 11 道大题，原卷所印分值 10/10/7/8/8/20/10/8/8/10/12 合计 111 分（不是 100，照原卷录入）；
+  //            无选择填空节，单节卷面（同 1997/2000/2001）
+  1999: { big: 11, score: 111 }
 };
 
 // ---------------- KaTeX ----------------
@@ -1851,6 +1857,174 @@ t.push(['2019(9) AM 效率 ma=1 → 1/3', approx(1 / (2 + 1), 1 / 3)]);
   t.push(['2011十(3) 概率归一 + 极限 0.005', approx(0.01 + 0.18 + 0.81, 1) && approx(0.01 / 2, 0.005)]);
 })();
 
+
+// ======================= 1999 数值抽查 =======================
+// 独立方法复核：分段数值积分、时域仿真 + Welch 周期图、时域恒等式逐点、蒙特卡洛、erfc 数值积分
+(function () {
+  const PI = Math.PI;
+  const erfc = (x) => {                            // 2/√π ∫_x^∞ e^{-t²}dt（Simpson）
+    const n = 4000, h = 10 / n; let s = Math.exp(-x * x);
+    for (let i = 1; i <= n; i++) { const u = x + i * h; s += (i === n ? 1 : (i % 2 ? 4 : 2)) * Math.exp(-u * u); }
+    return s * h / 3 * 2 / Math.sqrt(PI);
+  };
+  const Q = (x) => 0.5 * erfc(x / Math.SQRT2);
+  let seed = 1999;
+  const rnd = () => { seed = ((Math.imul(seed, 1103515245) + 12345) >>> 0) & 0x7fffffff; return seed / 2147483648; };
+  const gauss = () => Math.sqrt(-2 * Math.log(rnd() + 1e-15)) * Math.cos(2 * PI * rnd());
+  const fft = (re, im) => {                        // 原位 radix-2 FFT
+    const n = re.length;
+    for (let i = 1, j = 0; i < n; i++) {
+      let bit = n >> 1;
+      for (; j & bit; bit >>= 1) j ^= bit;
+      j ^= bit;
+      if (i < j) { const tr = re[i]; re[i] = re[j]; re[j] = tr; const ti = im[i]; im[i] = im[j]; im[j] = ti; }
+    }
+    for (let len = 2; len <= n; len <<= 1) {
+      const wr = Math.cos(-2 * PI / len), wi = Math.sin(-2 * PI / len);
+      for (let i = 0; i < n; i += len) {
+        let cr = 1, ci = 0;
+        for (let j = 0; j < len / 2; j++) {
+          const a = i + j, b = a + len / 2;
+          const vr = re[b] * cr - im[b] * ci, vi = re[b] * ci + im[b] * cr;
+          re[b] = re[a] - vr; im[b] = im[a] - vi; re[a] += vr; im[a] += vi;
+          const nr = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = nr;
+        }
+      }
+    }
+  };
+  // 一：C=3400·log2(1001)≈3.389e4 bps；256 等概符号 H=8 bit → Rs=C/8≈4236 Baud
+  const C = 3400 * Math.log2(1001);
+  t.push(['1999一 C≈33889 bps、Rs=C/8≈4236 Baud', approx(C, 33889, 1) && approx(C / 8, 4236, 1)]);
+  // 二：门函数乘积分段积分 ∫|H1|²=∫|H2|²=2、∫2H1H2=2 → σ²=(N0/2)(2+2+2)=3N0
+  {
+    const H1 = (f) => (Math.abs(f) >= 1 && Math.abs(f) <= 2) ? 1 : 0, H2 = (f) => (Math.abs(f) >= 1.5 && Math.abs(f) <= 2.5) ? 1 : 0;
+    const N = 60000, h = 6 / N; let a = 0, b = 0, c = 0;
+    for (let i = 0; i < N; i++) { const f = -3 + (i + 0.5) * h; a += H1(f) * h; b += H2(f) * h; c += H1(f) * H2(f) * h; }
+    t.push(['1999二 ∫|H1|²=∫|H2|²=2、∫2H1H2=2 → σ²=3N0', approx(a, 2, 1e-9) && approx(b, 2, 1e-9) && approx(2 * c, 2, 1e-9) && approx(0.5 * (a + b + 2 * c), 3, 1e-9)]);
+  }
+  // 三：线性相位下 y(t)=Ak cos[2πf0(t−t0)]cos[2πfct+φ(fc)] 逐点成立；相频加二次项后恒等式被破坏
+  {
+    const f0 = 1, fc = 50, t0 = 0.37, pc = 0.8, k = 0.6; let e1 = 0, e2 = 0;
+    const rhs = (x) => k * Math.cos(2 * PI * f0 * (x - t0)) * Math.cos(2 * PI * fc * x + pc);
+    for (let i = 0; i < 4000; i++) {
+      const x = i * 0.013;
+      const lin = (k / 2) * (Math.cos(2 * PI * (fc + f0) * x + pc - 2 * PI * f0 * t0) + Math.cos(2 * PI * (fc - f0) * x + pc + 2 * PI * f0 * t0));
+      const nl = (k / 2) * (Math.cos(2 * PI * (fc + f0) * x + pc - 2 * PI * f0 * t0 + 0.3 * f0 * f0) + Math.cos(2 * PI * (fc - f0) * x + pc + 2 * PI * f0 * t0 + 0.3 * f0 * f0));
+      e1 = Math.max(e1, Math.abs(lin - rhs(x))); e2 = Math.max(e2, Math.abs(nl - rhs(x)));
+    }
+    t.push(['1999三 线性相位：群时延=包络时延（恒等式逐点）；非线性相位则破坏', e1 < 1e-9 && e2 > 0.05]);
+  }
+  // 五：单音 m=cos(2πfm t)（m̂=sin）时，s_SSB·本地载波 的低频项 = ½[m cosθ − m̂ sinθ]；符号取反则对不上
+  {
+    const fm = 1, fc = 20, th = 0.6; let e1 = 0, e2 = 0, e3 = 0;
+    for (let i = 0; i < 2000; i++) {
+      const x = i * 0.002;
+      const ssb = Math.cos(2 * PI * fm * x) * Math.cos(2 * PI * fc * x) + Math.sin(2 * PI * fm * x) * Math.sin(2 * PI * fc * x);
+      const prod = ssb * Math.cos(2 * PI * fc * x + th), high = 0.5 * Math.cos(2 * PI * (2 * fc - fm) * x + th), lpf = prod - high;
+      const m = Math.cos(2 * PI * fm * x), mh = Math.sin(2 * PI * fm * x);
+      e1 = Math.max(e1, Math.abs(ssb - Math.cos(2 * PI * (fc - fm) * x)));
+      e2 = Math.max(e2, Math.abs(lpf - 0.5 * (m * Math.cos(th) - mh * Math.sin(th))));
+      e3 = Math.max(e3, Math.abs(lpf - 0.5 * (m * Math.cos(th) + mh * Math.sin(th))));
+    }
+    t.push(['1999五 希尔伯特符号：低频项=½[m cosθ − m̂ sinθ]', e1 < 1e-9 && e2 < 1e-9 && e3 > 0.5]);
+  }
+  // 六：AM 12、FM 2(12+6)=36、BPSK (1+0.2)·14M·4=67.2 MHz；幅度加倍 12/2(24+6)=60/67.2
+  t.push(['1999六 12/36/67.2 MHz，幅度加倍后 12/60/67.2', approx(2 * 6, 12) && approx(2 * (12 + 6), 36) && approx(1.2 * 14e6 * 4 / 1e6, 67.2) && approx(2 * (24 + 6), 60)]);
+  // 七：ΔM fs≥3·4600π/0.1=4.335e5 Hz；PCM 8×4600=36.8 kbps；A 律 13 折线 3/0.00147≈2041Δ → 11111111
+  {
+    const fs = 3 * 4600 * PI / 0.1, x = 3 / 0.00147;
+    const st = [0, 16, 32, 64, 128, 256, 512, 1024], sp = [1, 1, 2, 4, 8, 16, 32, 64];
+    let seg = 0;
+    for (let i = 7; i >= 0; i--) if (x >= st[i]) { seg = i; break; }
+    const code = '1' + seg.toString(2).padStart(3, '0') + Math.floor((x - st[seg]) / sp[seg]).toString(2).padStart(4, '0');
+    t.push(['1999七 fs=4.335e5 Hz、Rb=36.8 kbps、码字 11111111', approx(fs, 4.3354e5, 1) && approx(8 * 4600, 36800) && code === '11111111']);
+  }
+  // 八：双极性 NRZ 自相关（Wiener–Khinchin 的被积函数）：R(τ)=σ²(1−|τ|/Ts)+m_a²（|τ|<Ts）、R(τ≥Ts)=m_a²
+  //     → 连续谱 σ²Ts sinc²(fTs)（f=1/Ts 处为 0）+ 直流线谱 m_a²δ(f)；等概 m_a=0 → 无直流
+  {
+    const K = 8, NB = 300000, run = (p) => {
+      const a = new Float64Array(NB); let s = 0;
+      for (let i = 0; i < NB; i++) { a[i] = rnd() < p ? 1 : -1; s += a[i]; }
+      const ma = s / NB, va = 1 - ma * ma; let r1 = 0, r2 = 0;
+      for (let i = 0; i < NB - 3; i++) for (let o = 0; o < K; o++) { r1 += a[i] * (o + 4 < K ? a[i] : a[i + 1]); r2 += a[i] * a[i + 2]; }
+      return { ma, dc: ma * ma, r1: r1 / (K * (NB - 3)), r2: r2 / (K * (NB - 3)), va };
+    };
+    const e = run(0.5), u = run(0.75);
+    t.push(['1999八 双极性 NRZ：等概 R(Ts/2)=0.5、R(1.5Ts)=0、无直流；p=0.75 时直流=(2p−1)²=0.25、R(Ts/2)=σ²/2+m_a²、R(1.5Ts)=m_a²',
+      approx(e.r1, 0.5, 0.004) && Math.abs(e.r2) < 0.008 && e.dc < 1e-4 && approx(u.r1, 0.5 * u.va + u.ma * u.ma, 0.004) && approx(u.r2, u.ma * u.ma, 0.008) && approx(u.dc, 0.25, 0.006)]);
+  }
+  // 九：时域仿真 + Welch 周期图（16 Msps：每比特 8 样点，支路符号 T=2Tb=16 样点，fc=70 MHz 混叠到 6 MHz）
+  //     A：K·sinc²(fTb)（0.5 MHz 处 0.8106）；B：2Tb·sinc²(2fTb)（0.5 MHz 处 0.4053，低频是 A 的 2 倍）；
+  //     C：|G(0)|=1 且限带 ±1 MHz；D：C 谱搬移、总功率减半、能量集中在 70±1 MHz；E：D+Q → 功率谱为 D 的 2 倍
+  {
+    const K = 8, T = 16, NP = 128, g = new Float64Array(2 * NP + 1), sinc = (u) => (u === 0 ? 1 : Math.sin(PI * u) / (PI * u));
+    for (let k = -NP; k <= NP; k++) { const u = k / T; g[k + NP] = Math.abs(k) === 8 ? 0.5 : sinc(u) * Math.cos(PI * u) / (1 - 4 * u * u); }  // α=1 升余弦，t=±T/2 取极限 ½
+    const L = 2048, NF = 64, M = NF * L + 2 * NP;
+    const A = new Float64Array(M), B = new Float64Array(M), Bq = new Float64Array(M), D = new Float64Array(M), E = new Float64Array(M);
+    for (let i = 0; i < M / K; i++) A.fill(rnd() < 0.5 ? 1 : -1, i * K, (i + 1) * K);
+    for (let s = 0; s < M / T; s++) { B.fill(rnd() < 0.5 ? 1 : -1, s * T, (s + 1) * T); Bq.fill(rnd() < 0.5 ? 1 : -1, s * T, (s + 1) * T); }
+    const conv = (x) => { const y = new Float64Array(M); for (let n = NP; n < M - NP; n++) { let s = 0; for (let k = -NP; k <= NP; k++) s += x[n + k] * g[k + NP]; y[n] = s; } return y; };
+    const Ci = conv(B), Cq = conv(Bq), fc = 0.375;
+    for (let n = 0; n < M; n++) { const c = Math.cos(2 * PI * fc * n); D[n] = Ci[n] * c; E[n] = Ci[n] * c - Cq[n] * Math.sin(2 * PI * fc * n); }
+    const welch = (x) => {
+      const re = new Float64Array(L), im = new Float64Array(L), P = new Float64Array(L);
+      for (let f0 = NP; f0 + L <= M - NP; f0 += L) {
+        for (let i = 0; i < L; i++) { re[i] = x[f0 + i] * (0.5 - 0.5 * Math.cos(2 * PI * i / L)); im[i] = 0; }
+        fft(re, im);
+        for (let i = 0; i < L; i++) P[i] += re[i] * re[i] + im[i] * im[i];
+      }
+      return P;
+    };
+    const PA = welch(A), PB = welch(B), PC = welch(Ci), PD = welch(D), PE = welch(E);
+    // 离散精确理论谱（ν：周/样点）：A、B 是 Fejér 核 [sin(πνK)/sin(πν)]²（K=8、T=16），C=B·|G(ν)|²（G 直流增益 1），
+    // D=¼[C(ν−fc)+C(ν+fc)]，E=2D；逐频带比较 Welch 估计与理论的能量占比（容差按带内有效独立谱线数取 3σ）
+    const fej = (nu, Kx) => (nu === 0 ? Kx * Kx : (Math.sin(PI * nu * Kx) / Math.sin(PI * nu)) ** 2);
+    const g2 = (nu) => { let re = 0, im = 0; for (let k = -NP; k <= NP; k++) { re += g[k + NP] / T * Math.cos(2 * PI * nu * k); im -= g[k + NP] / T * Math.sin(2 * PI * nu * k); } return re * re + im * im; };
+    const pc = (nu) => fej(nu, T) * g2(nu);
+    const mk = (fn) => { const P = new Float64Array(L); for (let i = 0; i < L; i++) P[i] = fn(Math.min(i, L - i) / L); return P; };
+    const TA = mk((nu) => fej(nu, K)), TB = mk((nu) => fej(nu, T)), TC = mk(pc);
+    const TD = mk((nu) => 0.25 * (pc(nu + fc) + pc(nu - fc))), TE = TD.map((v) => 2 * v);
+    const band = (P, lo, hi) => { let a = 0, b = 0; for (let i = 0; i < L; i++) { const f = Math.min(i, L - i) / 128; b += P[i]; if (f >= lo && f <= hi) a += P[i]; } return a / b; };   // 每格 1/128 MHz
+    const near = (P, S, lo, hi) => { const th = band(S, lo, hi); return Math.abs(band(P, lo, hi) - th) <= (th > 0.5 ? 0.06 : th > 0.03 ? 0.012 : 0.005); };
+    const tot = (P) => { let s = 0; for (let i = 0; i < L; i++) s += P[i]; return s; };
+    t.push(['1999九 QPSK 各点谱（时域仿真+Welch 对离散理论谱）：A 主瓣 ±2 MHz、B ±1 MHz、C=B·|G|² 限带 ±1 MHz、D 搬移到 70±1 MHz、E=2D',
+      near(PA, TA, 0, 1) && near(PA, TA, 1, 2) && near(PA, TA, 2, 8) && near(PB, TB, 0, 0.5) && near(PB, TB, 0.5, 1) && near(PB, TB, 1, 8) &&
+      near(PC, TC, 0, 0.5) && near(PC, TC, 0.5, 1.05) && band(PC, 1.05, 8) < 0.005 &&
+      near(PD, TD, 5, 7) && band(PD, 5, 7) > 0.98 && near(PE, TE, 5, 7) && band(PE, 5, 7) > 0.98 &&
+      approx(tot(PD) / tot(PC), 0.5, 0.08) && approx(tot(PE) / tot(PD), 2, 0.1)]);
+  }
+  // 十：G_T=√H（升余弦 α=0.5，Tb=1）：E=∫|G_T|²df=∫H df=1；时域 g_T 的能量（Parseval）同为 1；σ²=N0E/2；Q(√(2E/N0))=½erfc(√(E/N0))
+  {
+    const al = 0.5, H = (f) => { const x = Math.abs(f); return x <= (1 - al) / 2 ? 1 : x <= (1 + al) / 2 ? 0.5 * (1 + Math.cos(PI / al * (x - (1 - al) / 2))) : 0; };
+    const N = 20000, h = 4 / N, Mq = 2000, dt = 0.01, gt = new Float64Array(2 * Mq + 1); let En = 0, Et = 0;
+    for (let k = -Mq; k <= Mq; k++) { let s = 0; for (let i = 0; i < N; i++) { const f = -2 + (i + 0.5) * h; s += Math.sqrt(H(f)) * Math.cos(2 * PI * f * k * dt) * h; } gt[k + Mq] = s; }  // g_T(t)=∫√H e^{j2πft}df（双边积分，H 偶对称）
+    for (let i = 0; i < N; i++) En += H(-2 + (i + 0.5) * h) * h;
+    for (let k = 0; k < gt.length; k++) Et += gt[k] * gt[k] * dt;
+    t.push(['1999十 E=∫|H|df=∫g_T²dt=1（Parseval）、σ²=N0E/2、Pb=Q(√(2E/N0))=½erfc(√(E/N0))', approx(En, 1, 1e-6) && approx(Et, 1, 2e-3) && approx(Q(Math.sqrt(2)), 0.5 * erfc(1), 1e-9)]);
+  }
+  // 十一：(a) 时域仿真 σ²=N0B：白噪声（双边谱 N0/2=0.5）→ 理想 BPF（fc=0.25、B=0.1）→ ×2sin(2πfc t) → 理想 LPF
+  //       (b) 蒙特卡洛：y=±A sinθ+n_s，门限 0 → Pb=½erfc(√(A²sin²θ/(2N0B)))
+  {
+    const N = 1 << 16, fc = 0.25, B = 0.1, re = new Float64Array(N), im = new Float64Array(N), im2 = new Float64Array(N);
+    const ifft = (a, b) => { for (let i = 0; i < N; i++) b[i] = -b[i]; fft(a, b); for (let i = 0; i < N; i++) { a[i] /= N; b[i] = -b[i] / N; } };
+    for (let i = 0; i < N; i++) re[i] = gauss() * Math.sqrt(0.5);
+    fft(re, im);
+    for (let i = 0; i < N; i++) { const f = i < N / 2 ? i / N : i / N - 1; if (Math.abs(Math.abs(f) - fc) > B / 2) { re[i] = 0; im[i] = 0; } }
+    ifft(re, im);
+    const nb = new Float64Array(N);
+    for (let i = 0; i < N; i++) nb[i] = re[i] * 2 * Math.sin(2 * PI * fc * i);
+    fft(nb, im2);
+    for (let i = 0; i < N; i++) { const f = i < N / 2 ? i / N : i / N - 1; if (Math.abs(f) > 0.08) { nb[i] = 0; im2[i] = 0; } }
+    ifft(nb, im2);
+    let v = 0;
+    for (let i = 4096; i < N - 4096; i++) v += nb[i] * nb[i];
+    v /= N - 8192;
+    const A = 3, th = 0.8, NT = 200000; let err = 0;
+    for (let i = 0; i < NT; i++) { const s = rnd() < 0.5 ? 1 : -1; if ((A * Math.sin(th) * s + gauss() * Math.sqrt(2)) * s < 0) err++; }
+    const pb = 0.5 * erfc(Math.sqrt(A * A * Math.sin(th) ** 2 / (2 * 1 * 2)));
+    t.push(['1999十一 σ²=N0B（时域仿真）与 Pb=½erfc(√(A²sin²θ/(2N0B)))（蒙特卡洛）', approx(v, 0.1, 0.005) && approx(err / NT, pb, 0.003)]);
+  }
+})();
 
 t.forEach(([n, ok]) => { if (!ok) errors.push('数值抽查失败: ' + n); });
 console.log('\n数值抽查: ' + t.map(([n, ok]) => (ok ? '✓' : '✗') + n).join(' '));
